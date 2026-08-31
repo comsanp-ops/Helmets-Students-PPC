@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <!-- PWA & Mobile Meta -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#10b981">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Helmet Hero V2.0</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Fonts: Kanit -->
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons: FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <style>
+        body { font-family: 'Kanit', sans-serif; background: #e0f2fe; }
+        
+        /* Glassmorphism */
+        .glass {
+            background: rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+        }
+
+        /* Avatar Ranks */
+        .rank-novice { border: 4px solid #94a3b8; }
+        .rank-guardian { border: 4px solid #fbbf24; box-shadow: 0 0 15px #fcd34d; animation: pulse-gold 2s infinite; }
+        .rank-hero { border: 4px solid #38bdf8; box-shadow: 0 0 20px #7dd3fc; animation: spin-diamond 3s linear infinite; border-style: dashed; }
+        
+        @keyframes pulse-gold { 0% { box-shadow: 0 0 10px #fcd34d; } 50% { box-shadow: 0 0 25px #f59e0b; } 100% { box-shadow: 0 0 10px #fcd34d; } }
+        @keyframes spin-diamond { 100% { transform: rotate(360deg); } }
+
+        /* 3D Stamp Flip */
+        .stamp-scene { perspective: 600px; }
+        .stamp-card { width: 100%; height: 100%; position: relative; transition: transform 0.6s; transform-style: preserve-3d; }
+        .stamp-card.flipped { transform: rotateY(180deg); }
+        .stamp-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+        .stamp-front { background: #e2e8f0; border: 2px dashed #cbd5e1; }
+        .stamp-back { background: #10b981; transform: rotateY(180deg); color: white; box-shadow: 0 4px 10px rgba(16, 185, 129, 0.4); }
+
+        /* Splash Screen */
+        #splash { transition: opacity 0.5s ease-out; z-index: 50; }
+        .bounce-in { animation: bounceIn 1s cubic-bezier(0.28, 0.84, 0.42, 1); }
+        @keyframes bounceIn { 0% { transform: scale(0); opacity: 0; } 50% { transform: scale(1.2); } 100% { transform: scale(1); opacity: 1; } }
+
+        /* View Transitions */
+        .view { display: none; animation: fadeIn 0.3s ease-in-out; }
+        .view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Admin Tabs */
+        .admin-tab { display: none; }
+        .admin-tab.active { display: block; }
+        .tab-btn.active { border-bottom: 2px solid #10b981; color: #10b981; }
+
+        /* Certificate Hide */
+        #cert-container { position: absolute; top: -9999px; left: -9999px; }
+
+        /* Camera Adjustments */
+        #reader video { border-radius: 1rem; object-fit: cover; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-emerald-50 to-cyan-100 min-h-screen text-slate-800 pb-20">
+
+    <!-- Splash Screen -->
+    <div id="splash" class="fixed inset-0 bg-emerald-500 flex flex-col items-center justify-center text-white">
+        <i class="fa-solid fa-motorcycle text-7xl bounce-in mb-4"></i>
+        <h1 class="text-4xl font-bold bounce-in tracking-wider">Helmet Hero</h1>
+        <p class="mt-2 text-emerald-100 bounce-in delay-100">Smart Safety & Gamification</p>
+        <div class="mt-8 flex space-x-2">
+            <div class="w-3 h-3 bg-white rounded-full animate-bounce"></div>
+            <div class="w-3 h-3 bg-white rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
+            <div class="w-3 h-3 bg-white rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+        </div>
+    </div>
+
+    <!-- Network Badge -->
+    <div id="network-badge" class="fixed top-4 right-4 z-40 bg-white/80 backdrop-blur-sm px-3 py-1 rounded-full shadow text-sm font-semibold flex items-center gap-2 transition-colors">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500" id="network-dot"></span>
+        <span id="network-text" class="text-emerald-700">Online</span>
+        <span id="queue-count" class="hidden ml-1 bg-rose-500 text-white text-xs px-2 py-0.5 rounded-full">0</span>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <main class="max-w-md mx-auto w-full p-4 pt-16">
+        
+        <section id="view-scan" class="view active">
+            <div class="glass rounded-3xl p-6 text-center">
+                <h2 class="text-2xl font-bold text-emerald-800 mb-2"><i class="fa-solid fa-qrcode mr-2"></i>จุดสแกนหมวกกันน็อก</h2>
+                <p class="text-sm text-slate-500 mb-6">สแกน QR Code บนหมวกเพื่อรับแต้มฮีโร่</p>
+                
+                <div class="relative w-full aspect-square bg-slate-900 rounded-2xl overflow-hidden shadow-inner mb-6">
+                    <div id="reader" class="w-full h-full"></div>
+                    <!-- Overlay corner markers -->
+                    <div class="absolute inset-4 border-2 border-dashed border-white/50 rounded-xl pointer-events-none"></div>
+                </div>
+
+                <div class="flex gap-4">
+                    <button onclick="App.Scanner.start()" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white py-3 rounded-xl font-bold shadow-lg shadow-emerald-200 transition-transform active:scale-95">
+                        <i class="fa-solid fa-camera mr-2"></i> เปิดกล้อง
+                    </button>
+                    <button onclick="App.Scanner.stop()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 py-3 rounded-xl font-bold transition-transform active:scale-95">
+                        <i class="fa-solid fa-stop mr-2"></i> ปิดกล้อง
+                    </button>
+                </div>
+            </div>
+
+            <!-- Recent Scan Card (Hidden by default) -->
+            <div id="recent-scan-card" class="mt-6 glass rounded-2xl p-4 hidden transform transition-all duration-500 translate-y-10 opacity-0">
+                <div class="flex items-center gap-4">
+                    <div class="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center text-2xl relative">
+                        <span id="scan-avatar-emoji">👦</span>
+                        <div id="scan-rank-ring" class="absolute inset-0 rounded-full"></div>
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="font-bold text-lg text-slate-800" id="scan-name">น้องสมปอง</h3>
+                        <p class="text-sm text-emerald-600 font-semibold"><i class="fa-solid fa-star mr-1"></i> <span id="scan-points">15</span> แต้ม</p>
+                    </div>
+                    <div class="text-3xl text-emerald-500"><i class="fa-solid fa-circle-check"></i></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-parent" class="view">
+            <!-- Login State -->
+            <div id="parent-login-box" class="glass rounded-3xl p-6 text-center">
+                <div class="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center text-4xl text-emerald-500 mx-auto mb-4">
+                    <i class="fa-solid fa-family"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">ผู้ปกครอง</h2>
+                <p class="text-sm text-slate-500 mb-6">เช็คแต้มและรับเกียรติบัตรฮีโร่</p>
+                
+                <input type="tel" id="parent-phone" placeholder="เบอร์โทรศัพท์ที่ลงทะเบียน" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white/50 focus:outline-none focus:ring-2 focus:ring-emerald-500 mb-4 text-center text-lg tracking-widest">
+                
+                <button onclick="App.Parent.login()" class="w-full bg-emerald-500 text-white py-3 rounded-xl font-bold shadow-lg shadow-emerald-200 hover:bg-emerald-600 transition-colors">
+                    เข้าสู่ระบบ
+                </button>
+            </div>
+
+            <!-- Profile & Gamification State (Hidden initially) -->
+            <div id="parent-profile-box" class="hidden">
+                <div class="glass rounded-3xl p-6 relative overflow-hidden mb-6">
+                    <button onclick="App.Parent.logout()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-sign-out-alt"></i></button>
+                    
+                    <div class="flex flex-col items-center">
+                        <div class="relative w-24 h-24 mb-3">
+                            <div class="absolute inset-0 bg-slate-200 rounded-full overflow-hidden">
+                                <img src="https://placehold.co/150x150/e2e8f0/475569?text=Hero" alt="Avatar" class="w-full h-full object-cover">
+                            </div>
+                            <div id="student-rank-border" class="absolute inset-0 rounded-full rank-novice pointer-events-none"></div>
+                        </div>
+                        <h2 id="student-fullname" class="text-xl font-bold text-slate-800">ด.ช. สมปอง ฮีโร่</h2>
+                        <span id="student-rank-badge" class="px-3 py-1 bg-slate-200 text-slate-600 rounded-full text-xs font-bold mt-2 uppercase tracking-wider">Novice</span>
+                    </div>
+
+                    <div class="mt-6 flex justify-between text-center border-t border-slate-200/50 pt-4">
+                        <div>
+                            <p class="text-xs text-slate-500">แต้มสะสม</p>
+                            <p class="text-2xl font-black text-emerald-600" id="student-total-points">0</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-500">เป้าหมาย</p>
+                            <p class="text-2xl font-black text-slate-800" id="student-target-points">20</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3D Stamps Grid -->
+                <div class="glass rounded-3xl p-6">
+                    <h3 class="font-bold text-slate-700 mb-4 flex items-center justify-between">
+                        <span>สมุดสะสมแสตมป์</span>
+                        <span class="text-xs text-emerald-600 bg-emerald-100 px-2 py-1 rounded-lg">10 แต้ม / หน้า</span>
+                    </h3>
+                    <div class="grid grid-cols-5 gap-3" id="stamp-grid">
+                        <!-- Stamps injected by JS -->
+                    </div>
+                    
+                    <!-- Claim Certificate Button -->
+                    <button id="btn-claim-cert" onclick="App.Parent.generateCertificate()" class="hidden w-full mt-6 bg-gradient-to-r from-amber-400 to-orange-500 text-white py-3 rounded-xl font-bold shadow-lg shadow-orange-200 hover:scale-[1.02] transition-transform flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-award text-xl"></i> รับเกียรติบัตรฮีโร่
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section id="view-admin" class="view">
+            <!-- Login -->
+            <div id="admin-login-box" class="glass rounded-3xl p-6 text-center mt-10">
+                <i class="fa-solid fa-lock text-4xl text-slate-400 mb-4"></i>
+                <h2 class="text-xl font-bold text-slate-800 mb-4">Admin System</h2>
+                <input type="password" id="admin-pin" placeholder="PIN Code" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white/50 text-center tracking-[0.5em] text-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 mb-4">
+                <button onclick="App.Admin.login()" class="w-full bg-slate-800 text-white py-3 rounded-xl font-bold hover:bg-slate-700 transition-colors">เข้าสู่ระบบ</button>
+            </div>
+
+            <!-- Dashboard -->
+            <div id="admin-dash-box" class="hidden space-y-4">
+                
+                <!-- Admin Tabs Menu -->
+                <div class="flex justify-between border-b border-slate-200 mb-4 bg-white/50 rounded-t-xl px-2 pt-2">
+                    <button onclick="App.Admin.switchTab('dash')" class="tab-btn active px-4 py-2 text-sm font-bold text-slate-500" id="btn-tab-dash">สถิติ</button>
+                    <button onclick="App.Admin.switchTab('students')" class="tab-btn px-4 py-2 text-sm font-bold text-slate-500" id="btn-tab-students">นักเรียน</button>
+                    <button onclick="App.Admin.switchTab('settings')" class="tab-btn px-4 py-2 text-sm font-bold text-slate-500" id="btn-tab-settings">ตั้งค่า</button>
+                </div>
+
+                <!-- Tab 1: Dashboard -->
+                <div id="tab-dash" class="admin-tab active space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="glass p-4 rounded-2xl">
+                            <p class="text-xs text-slate-500">สแกนวันนี้</p>
+                            <p class="text-3xl font-black text-emerald-600" id="dash-scans">0</p>
+                        </div>
+                        <div class="glass p-4 rounded-2xl">
+                            <p class="text-xs text-slate-500">% การสวมหมวก</p>
+                            <p class="text-3xl font-black text-blue-500" id="dash-percent">0%</p>
+                        </div>
+                    </div>
+
+                    <div class="glass p-4 rounded-2xl">
+                        <h3 class="font-bold text-slate-700 mb-2">สถิติ 7 วันย้อนหลัง</h3>
+                        <canvas id="trendChart" height="150"></canvas>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button onclick="App.Admin.exportCSV()" class="flex-1 bg-white/60 border border-slate-200 py-2 rounded-xl text-sm font-bold text-slate-700 shadow-sm"><i class="fa-solid fa-download mr-1"></i> Export Data</button>
+                        <button onclick="App.Admin.logout()" class="flex-1 bg-rose-50 border border-rose-200 py-2 rounded-xl text-sm font-bold text-rose-600 shadow-sm">ออกจากระบบ</button>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Students (CRUD) -->
+                <div id="tab-students" class="admin-tab glass p-4 rounded-2xl">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-slate-700">รายชื่อนักเรียน</h3>
+                        <button onclick="App.UI.toast('ฟีเจอร์นี้เปิดใช้งานในส่วนขยายเพิ่มเติม', 'info')" class="bg-emerald-500 text-white px-3 py-1 rounded-lg text-xs font-bold"><i class="fa-solid fa-plus mr-1"></i> เพิ่ม</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left text-slate-500">
+                            <thead class="text-xs text-slate-700 uppercase bg-slate-100/50">
+                                <tr><th>รหัส</th><th>ชื่อ-สกุล</th><th>เบอร์โทร</th></tr>
+                            </thead>
+                            <tbody id="admin-students-list">
+                                <!-- JS Injected -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Settings -->
+                <div id="tab-settings" class="admin-tab glass p-4 rounded-2xl space-y-4 text-sm">
+                    <div>
+                        <label class="block text-slate-700 font-bold mb-1">เป้าหมายแสตมป์ (Stamp Target)</label>
+                        <input type="number" id="setting-target" class="w-full px-3 py-2 rounded-lg border border-slate-200" value="20">
+                    </div>
+                    <div>
+                        <label class="block text-slate-700 font-bold mb-1">คะแนนต่อการสแกน</label>
+                        <input type="number" id="setting-points" class="w-full px-3 py-2 rounded-lg border border-slate-200" value="1">
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <label class="text-slate-700 font-bold">เปิดใช้งานเสียงอ่าน (TTS AI)</label>
+                        <input type="checkbox" id="setting-tts" class="w-5 h-5 accent-emerald-500" checked>
+                    </div>
+                    <button onclick="App.Admin.saveSettings()" class="w-full bg-slate-800 text-white py-2 rounded-xl font-bold mt-4">บันทึกการตั้งค่า</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <nav class="fixed bottom-0 w-full bg-white/80 backdrop-blur-md border-t border-slate-200 pb-safe">
+        <div class="max-w-md mx-auto flex justify-around">
+            <button onclick="App.UI.switchView('scan')" id="nav-scan" class="nav-btn active flex-1 py-3 flex flex-col items-center text-slate-400 transition-colors">
+                <i class="fa-solid fa-qrcode text-xl mb-1"></i>
+                <span class="text-[10px] font-semibold">สแกน</span>
+            </button>
+            <button onclick="App.UI.switchView('parent')" id="nav-parent" class="nav-btn flex-1 py-3 flex flex-col items-center text-slate-400 transition-colors">
+                <i class="fa-solid fa-star text-xl mb-1"></i>
+                <span class="text-[10px] font-semibold">สะสมแต้ม</span>
+            </button>
+            <button onclick="App.UI.switchView('admin')" id="nav-admin" class="nav-btn flex-1 py-3 flex flex-col items-center text-slate-400 transition-colors">
+                <i class="fa-solid fa-chart-pie text-xl mb-1"></i>
+                <span class="text-[10px] font-semibold">ระบบจัดการ</span>
+            </button>
+        </div>
+    </nav>
+    <style>
+        .nav-btn.active { color: #10b981; }
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
+    </style>
+
+    <!-- Certificate Template (Hidden for html2canvas) -->
+    <div id="cert-container">
+        <div id="cert-template" style="width: 800px; height: 600px; background: linear-gradient(135deg, #f0fdf4 0%, #ccfbf1 100%); border: 20px solid #10b981; padding: 40px; text-align: center; font-family: 'Kanit', sans-serif; position: relative;">
+            <div style="position: absolute; top: 20px; left: 20px; font-size: 60px; color: #34d399; opacity: 0.3;"><i class="fa-solid fa-award"></i></div>
+            <div style="position: absolute; bottom: 20px; right: 20px; font-size: 80px; color: #34d399; opacity: 0.3;"><i class="fa-solid fa-motorcycle"></i></div>
+            <h1 style="color: #047857; font-size: 48px; margin-bottom: 10px; text-transform: uppercase; font-weight: 800;">Certificate of Hero</h1>
+            <p style="font-size: 24px; color: #475569; margin-bottom: 40px;">มอบเกียรติบัตรฉบับนี้เพื่อแสดงว่า</p>
+            <h2 id="cert-name" style="font-size: 52px; color: #1e293b; margin-bottom: 20px; font-weight: 700; border-bottom: 2px solid #10b981; display: inline-block; padding-bottom: 10px;">ด.ช. ชื่อ นามสกุล</h2>
+            <p style="font-size: 24px; color: #475569; margin-top: 30px; line-height: 1.6;">เป็น <b style="color: #047857;">"ฮีโร่หมวกกันน็อก"</b> <br>ผู้มีวินัยด้านความปลอดภัยบนท้องถนนยอดเยี่ยม</p>
+            <div style="margin-top: 60px; display: flex; justify-content: center; gap: 100px;">
+                <div>
+                    <div style="width: 150px; border-bottom: 1px solid #94a3b8; margin-bottom: 10px;"></div>
+                    <p style="color: #64748b; font-size: 18px;">(ผู้อำนวยการโรงเรียน)</p>
+                </div>
+            </div>
+            <div style="position: absolute; bottom: 40px; left: 40px; font-size: 20px; font-weight: bold; color: #10b981;">Helmet Hero V2.0</div>
+        </div>
+    </div>
+
+
+    <script>
+        /**
+         * ⚙️ CONFIGURATION
+         * หากไม่มี GAS_API_URL ระบบจะเข้าสู่โหมด Mock Data อัตโนมัติ เพื่อให้ทดสอบ UI ได้
+         */
+        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwVvf-1UgyNGGH1mrwT5d6Sz05DwO_2zcjcmf09awhq5l8SIBsSBfynkyuqmJSKg66Nkw/exec"; 
+
+        const App = {
+            state: {
+                isOnline: navigator.onLine,
+                offlineQueue: JSON.parse(localStorage.getItem('helmet_queue') || '[]'),
+                settings: { points_per_scan: 1, stamp_target: 20, tts: true },
+                isAdmin: false,
+                html5QrCode: null
+            },
+
+            Network: {
+                init() {
+                    window.addEventListener('online', () => this.updateStatus(true));
+                    window.addEventListener('offline', () => this.updateStatus(false));
+                    this.updateStatus(navigator.onLine);
+                },
+                updateStatus(online) {
+                    App.state.isOnline = online;
+                    const badge = document.getElementById('network-badge');
+                    const dot = document.getElementById('network-dot');
+                    const text = document.getElementById('network-text');
+                    const queueCount = document.getElementById('queue-count');
+
+                    if (online) {
+                        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+                        text.className = 'text-emerald-700';
+                        text.innerText = 'Online';
+                        if (App.state.offlineQueue.length > 0) {
+                            this.syncQueue();
+                        } else {
+                            queueCount.classList.add('hidden');
+                        }
+                    } else {
+                        dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+                        text.className = 'text-rose-700';
+                        text.innerText = 'Offline Mode';
+                        queueCount.classList.remove('hidden');
+                        queueCount.innerText = App.state.offlineQueue.length;
+                    }
+                },
+                async syncQueue() {
+                    if (App.state.offlineQueue.length === 0) return;
+                    App.UI.toast(`กำลัง Sync ข้อมูล ${App.state.offlineQueue.length} รายการ...`, 'info');
+                    
+                    try {
+                        const res = await App.API.call('syncScans', App.state.offlineQueue);
+                        if (res.status === 'success') {
+                            App.state.offlineQueue = [];
+                            localStorage.setItem('helmet_queue', '[]');
+                            this.updateStatus(true);
+                            App.UI.toast('Sync ข้อมูลสำเร็จ!', 'success');
+                        }
+                    } catch (e) {
+                        console.error('Sync failed', e);
+                    }
+                }
+            },
+
+            API: {
+                async call(action, payload = {}) {
+                    // MOCK MODE FOR PREVIEW IF NO GAS URL
+                    if (!GAS_API_URL) return this.mockResponse(action, payload);
+
+                    try {
+                        const response = await fetch(GAS_API_URL, {
+                            method: 'POST',
+                            body: JSON.stringify({ action, payload })
+                        });
+                        return await response.json();
+                    } catch (error) {
+                        throw new Error('Network response was not ok');
+                    }
+                },
+                mockResponse(action, payload) {
+                    return new Promise((resolve) => {
+                        setTimeout(() => {
+                            let res = { status: 'success', data: {} };
+                            if (action === 'syncScans') {
+                                res.data = payload.map(p => ({ qr: p.qr, studentName: "น้องฮีโร่", points: Math.floor(Math.random() * 30) + 1 }));
+                            } else if (action === 'parentLogin') {
+                                if (payload.phone === '0800000000') throw new Error("ไม่พบเบอร์นี้");
+                                res.data = { student: { Nickname: "ทดสอบ", FirstName: "สมใจ", LastName: "ฮีโร่" }, points: 18, target: 20 };
+                            } else if (action === 'getDashboardStats') {
+                                res.data = { totalStudents: 150, todayScans: 85, helmetPercent: 56, chartData: [40, 55, 60, 45, 70, 80, 85], students: [{Student_ID: "ST001", FirstName: "สมปอง", Phone: "0812345678"}], settings: {stamp_target: 20, points_per_scan: 1, tts: true} };
+                            } else if (action === 'saveSettings' || action === 'exportScans') {
+                                res.data = action === 'exportScans' ? [{Scan_ID: "SC1", Date: "2026-08-31", Student_ID: "ST001"}] : payload;
+                            }
+                            resolve(res);
+                        }, 500);
+                    });
+                }
+            },
+
+            Scanner: {
+                async start() {
+                    // 1. ตรวจสอบ Security Context (HTTPS)
+                    if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+                        return App.UI.alert('แจ้งเตือนความปลอดภัย', 'ฟีเจอร์กล้องต้องเปิดผ่าน HTTPS เท่านั้น', 'warning');
+                    }
+
+                    if (App.state.html5QrCode) await this.stop();
+                    App.state.html5QrCode = new Html5Qrcode("reader");
+                    const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+                    
+                    try {
+                        // 2. ใช้ getCameras เพื่อตรวจสอบและเลือกกล้องที่เสถียรที่สุด
+                        const devices = await Html5Qrcode.getCameras();
+                        if (devices && devices.length) {
+                            // หากล้องหลังก่อน ถ้าไม่มีใช้ตัวแรก
+                            const backCamera = devices.find(device => device.label.toLowerCase().includes('back') || device.label.toLowerCase().includes('environment'));
+                            const cameraId = backCamera ? backCamera.id : devices[0].id;
+                            await App.state.html5QrCode.start(cameraId, config, this.onScanSuccess);
+                        } else {
+                            // Fallback
+                            await App.state.html5QrCode.start({ facingMode: "environment" }, config, this.onScanSuccess);
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        App.UI.alert('เกิดข้อผิดพลาด', 'ไม่สามารถเข้าถึงกล้องได้ กรุณาอนุญาตให้เว็บไซต์ใช้งานกล้อง', 'error');
+                    }
+                },
+                async stop() {
+                    if (App.state.html5QrCode) {
+                        try {
+                            const state = App.state.html5QrCode.getState();
+                            if(state === 2) { // 2 = SCANNING
+                                await App.state.html5QrCode.stop();
+                            }
+                            App.state.html5QrCode.clear();
+                        } catch(e) { console.warn('Camera stop issue:', e); }
+                    }
+                },
+                lastScanTime: 0,
+                onScanSuccess(decodedText, decodedResult) {
+                    const now = Date.now();
+                    // Prevent duplicate scans within 3 seconds
+                    if (now - App.Scanner.lastScanTime < 3000) return; 
+                    App.Scanner.lastScanTime = now;
+
+                    App.Media.playBeep();
+                    App.Media.vibrate();
+
+                    // Process Data
+                    const scanData = { qr: decodedText, timestamp: now };
+                    
+                    if (App.state.isOnline) {
+                        App.API.call('syncScans', [scanData]).then(res => {
+                            if(res.status === 'success' && res.data.length > 0) {
+                                App.UI.showRecentScan(res.data[0]);
+                                App.Media.tts(`ยอดเยี่ยม ${res.data[0].studentName}`);
+                                confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                            }
+                        }).catch(e => {
+                            App.Scanner.saveOffline(scanData);
+                        });
+                    } else {
+                        App.Scanner.saveOffline(scanData);
+                        App.UI.showRecentScan({ qr: decodedText, studentName: "บันทึกออฟไลน์", points: "?" });
+                        App.Media.tts("บันทึกข้อมูลออฟไลน์");
+                    }
+                },
+                saveOffline(data) {
+                    App.state.offlineQueue.push(data);
+                    localStorage.setItem('helmet_queue', JSON.stringify(App.state.offlineQueue));
+                    App.Network.updateStatus(false); // Update counter
+                }
+            },
+
+            UI: {
+                switchView(viewId) {
+                    document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+                    document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+                    
+                    document.getElementById(`view-${viewId}`).classList.add('active');
+                    document.getElementById(`nav-${viewId}`).classList.add('active');
+
+                    // Handle View Specific Logic
+                    if (viewId === 'scan') App.Scanner.start();
+                    else App.Scanner.stop();
+
+                    if (viewId === 'admin' && App.state.isAdmin) App.Admin.loadDashboard();
+                },
+                alert(title, text, icon) {
+                    Swal.fire({ title, text, icon, font: 'Kanit', confirmButtonColor: '#10b981' });
+                },
+                toast(title, icon) {
+                    Swal.fire({ toast: true, position: 'top-end', icon, title, showConfirmButton: false, timer: 2000 });
+                },
+                showRecentScan(data) {
+                    const card = document.getElementById('recent-scan-card');
+                    document.getElementById('scan-name').innerText = data.studentName;
+                    document.getElementById('scan-points').innerText = data.points;
+                    
+                    // Style Rank
+                    const ring = document.getElementById('scan-rank-ring');
+                    ring.className = `absolute inset-0 rounded-full ${App.Gamification.getRankClass(data.points)}`;
+
+                    card.classList.remove('hidden');
+                    // Animate In
+                    setTimeout(() => {
+                        card.classList.remove('translate-y-10', 'opacity-0');
+                    }, 50);
+
+                    // Hide after 4 seconds
+                    setTimeout(() => {
+                        card.classList.add('translate-y-10', 'opacity-0');
+                        setTimeout(() => card.classList.add('hidden'), 500);
+                    }, 4000);
+                }
+            },
+
+            Gamification: {
+                getRankClass(points) {
+                    if (points < 10) return 'rank-novice';
+                    if (points < 30) return 'rank-guardian';
+                    return 'rank-hero';
+                },
+                getRankName(points) {
+                    if (points < 10) return 'Novice Explorer';
+                    if (points < 30) return 'Safety Guardian';
+                    return 'Helmet Hero';
+                },
+                renderStamps(points, target) {
+                    const grid = document.getElementById('stamp-grid');
+                    grid.innerHTML = '';
+                    // แสดงหน้าละ 10 ดวง (หาเศษ)
+                    const currentPagePoints = points % 10;
+                    const fullPages = Math.floor(points / 10);
+                    
+                    for (let i = 1; i <= 10; i++) {
+                        const isStamped = i <= currentPagePoints || (currentPagePoints === 0 && points > 0);
+                        // Delay animation for visual effect
+                        const delay = i * 0.1;
+                        
+                        grid.innerHTML += `
+                            <div class="aspect-square stamp-scene">
+                                <div class="stamp-card ${isStamped ? 'flipped' : ''}" style="transition-delay: ${delay}s">
+                                    <div class="stamp-face stamp-front text-slate-300 font-bold text-xl">${i}</div>
+                                    <div class="stamp-face stamp-back text-2xl"><i class="fa-solid fa-check"></i></div>
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    // Show claim button if eligible
+                    const btn = document.getElementById('btn-claim-cert');
+                    if (points >= target) {
+                        btn.classList.remove('hidden');
+                        btn.classList.add('animate-pulse');
+                    } else {
+                        btn.classList.add('hidden');
+                    }
+                }
+            },
+
+            Media: {
+                playBeep() {
+                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(800, ctx.currentTime);
+                    gain.gain.setValueAtTime(0.5, ctx.currentTime);
+                    osc.start();
+                    gain.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + 0.1);
+                    osc.stop(ctx.currentTime + 0.1);
+                },
+                vibrate() {
+                    if (navigator.vibrate) navigator.vibrate(200);
+                },
+                tts(text) {
+                    if (!App.state.settings.tts || !window.speechSynthesis) return;
+                    window.speechSynthesis.cancel(); // Clear queue to prevent overlapping/hanging
+                    const msg = new SpeechSynthesisUtterance(text);
+                    msg.lang = 'th-TH';
+                    msg.rate = 1.1;
+                    window.speechSynthesis.speak(msg);
+                }
+            },
+
+            Parent: {
+                async login() {
+                    const phone = document.getElementById('parent-phone').value;
+                    if(!phone) return App.UI.alert('แจ้งเตือน', 'กรุณากรอกเบอร์โทรศัพท์', 'warning');
+                    
+                    App.UI.toast('กำลังตรวจสอบ...', 'info');
+                    try {
+                        const res = await App.API.call('parentLogin', { phone });
+                        if(res.status === 'success' && res.data.student) {
+                            const data = res.data;
+                            document.getElementById('parent-login-box').classList.add('hidden');
+                            document.getElementById('parent-profile-box').classList.remove('hidden');
+                            
+                            document.getElementById('student-fullname').innerText = `${data.student.FirstName} ${data.student.LastName}`;
+                            document.getElementById('student-total-points').innerText = data.points;
+                            document.getElementById('student-target-points').innerText = data.target;
+                            
+                            // Apply Gamification
+                            const rankClass = App.Gamification.getRankClass(data.points);
+                            const rankName = App.Gamification.getRankName(data.points);
+                            
+                            const border = document.getElementById('student-rank-border');
+                            border.className = `absolute inset-0 rounded-full pointer-events-none ${rankClass}`;
+                            document.getElementById('student-rank-badge').innerText = rankName;
+
+                            // Set Global for Cert
+                            App.state.currentStudent = data.student;
+
+                            setTimeout(() => {
+                                App.Gamification.renderStamps(data.points, data.target);
+                            }, 300);
+                        }
+                    } catch(e) {
+                        App.UI.alert('ไม่พบข้อมูล', 'เบอร์โทรศัพท์นี้ยังไม่ได้ลงทะเบียนในระบบ', 'error');
+                    }
+                },
+                logout() {
+                    document.getElementById('parent-phone').value = '';
+                    document.getElementById('parent-profile-box').classList.add('hidden');
+                    document.getElementById('parent-login-box').classList.remove('hidden');
+                    document.getElementById('stamp-grid').innerHTML = '';
+                    App.state.currentStudent = null;
+                },
+                generateCertificate() {
+                    if(!App.state.currentStudent) return;
+                    const name = `${App.state.currentStudent.FirstName} ${App.state.currentStudent.LastName}`;
+                    document.getElementById('cert-name').innerText = name;
+                    
+                    App.UI.alert('สร้างเกียรติบัตร', 'รอสักครู่ ระบบกำลังสร้างเกียรติบัตรของคุณ', 'info');
+                    Swal.showLoading();
+
+                    const certEl = document.getElementById('cert-template');
+                    
+                    html2canvas(certEl, { scale: 2 }).then(canvas => {
+                        const imgData = canvas.toDataURL('image/jpeg', 1.0);
+                        const link = document.createElement('a');
+                        link.download = `Hero_Certificate_${name}.jpg`;
+                        link.href = imgData;
+                        link.click();
+                        
+                        Swal.fire({
+                            title: 'สำเร็จ!',
+                            text: 'ดาวน์โหลดเกียรติบัตรเรียบร้อยแล้ว',
+                            icon: 'success',
+                            confirmButtonColor: '#10b981'
+                        });
+                        confetti();
+                    });
+                }
+            },
+
+            Admin: {
+                chartInstance: null,
+                switchTab(tabId) {
+                    document.querySelectorAll('.admin-tab').forEach(el => el.classList.remove('active'));
+                    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+                    document.getElementById(`tab-${tabId}`).classList.add('active');
+                    document.getElementById(`btn-tab-${tabId}`).classList.add('active');
+                },
+                login() {
+                    const pin = document.getElementById('admin-pin').value;
+                    if(pin === '123456') { // PIN ตามข้อกำหนด
+                        App.state.isAdmin = true;
+                        document.getElementById('admin-login-box').classList.add('hidden');
+                        document.getElementById('admin-dash-box').classList.remove('hidden');
+                        this.loadDashboard();
+                    } else {
+                        App.UI.alert('รหัสผิดพลาด', 'PIN ไม่ถูกต้อง', 'error');
+                    }
+                },
+                logout() {
+                    App.state.isAdmin = false;
+                    document.getElementById('admin-pin').value = '';
+                    document.getElementById('admin-dash-box').classList.add('hidden');
+                    document.getElementById('admin-login-box').classList.remove('hidden');
+                },
+                async loadDashboard() {
+                    App.UI.toast('กำลังโหลดข้อมูล...', 'info');
+                    const res = await App.API.call('getDashboardStats');
+                    if(res.status === 'success') {
+                        const data = res.data;
+                        
+                        // Counter Animation (Simple)
+                        document.getElementById('dash-scans').innerText = data.todayScans;
+                        document.getElementById('dash-percent').innerText = data.helmetPercent + '%';
+
+                        // Render Chart
+                        const ctx = document.getElementById('trendChart').getContext('2d');
+                        if(this.chartInstance) this.chartInstance.destroy();
+                        
+                        this.chartInstance = new Chart(ctx, {
+                            type: 'line',
+                            data: {
+                                labels: ['D-6', 'D-5', 'D-4', 'D-3', 'D-2', 'Ytd', 'Today'],
+                                datasets: [{
+                                    label: 'จำนวนสแกน',
+                                    data: data.chartData,
+                                    borderColor: '#10b981',
+                                    backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                                    tension: 0.4,
+                                    fill: true
+                                }]
+                            },
+                            options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+                        });
+
+                        // Populate Students Tab
+                        if(data.students) {
+                            const tbody = document.getElementById('admin-students-list');
+                            tbody.innerHTML = data.students.slice(0, 10).map(s => `
+                                <tr class="border-b border-slate-100">
+                                    <td class="py-2">${s.Student_ID}</td>
+                                    <td>${s.FirstName} ${s.LastName || ''}</td>
+                                    <td>${s.Phone || '-'}</td>
+                                </tr>
+                            `).join('') + (data.students.length > 10 ? '<tr><td colspan="3" class="text-center py-2 text-xs">...และอีก '+(data.students.length-10)+' คน</td></tr>' : '');
+                        }
+
+                        // Populate Settings Tab
+                        if(data.settings) {
+                            document.getElementById('setting-target').value = data.settings.stamp_target || 20;
+                            document.getElementById('setting-points').value = data.settings.points_per_scan || 1;
+                            document.getElementById('setting-tts').checked = data.settings.tts !== false;
+                            
+                            // Update Local state
+                            App.state.settings = { ...App.state.settings, ...data.settings };
+                        }
+                    }
+                },
+                async saveSettings() {
+                    const payload = {
+                        stamp_target: document.getElementById('setting-target').value,
+                        points_per_scan: document.getElementById('setting-points').value,
+                        tts: document.getElementById('setting-tts').checked
+                    };
+                    
+                    App.UI.toast('กำลังบันทึก...', 'info');
+                    const res = await App.API.call('saveSettings', payload);
+                    if(res.status === 'success') {
+                        App.state.settings = payload; // Update app state immediately
+                        App.UI.alert('สำเร็จ', 'บันทึกการตั้งค่าเรียบร้อยแล้ว', 'success');
+                    }
+                },
+                async exportCSV() {
+                    App.UI.toast('กำลังเตรียมข้อมูล...', 'info');
+                    const res = await App.API.call('exportScans');
+                    if(res.status === 'success') {
+                        const data = res.data;
+                        if(data.length === 0) return App.UI.alert('แจ้งเตือน', 'ไม่มีข้อมูลสำหรับการ Export', 'warning');
+                        
+                        // Create CSV Data (UTF-8 BOM for Excel Thai language support)
+                        const headers = Object.keys(data[0]).join(",");
+                        const rows = data.map(obj => Object.values(obj).join(",")).join("\n");
+                        const csvContent = "\uFEFF" + headers + "\n" + rows; // \uFEFF is BOM
+                        
+                        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                        const link = document.createElement("a");
+                        link.setAttribute("href", URL.createObjectURL(blob));
+                        link.setAttribute("download", `HelmetHero_Scans_${new Date().toISOString().split('T')[0]}.csv`);
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                    }
+                }
+            },
+
+            // Init App
+            init() {
+                this.Network.init();
+                
+                // Hide Splash Screen after 2.5s
+                setTimeout(() => {
+                    const splash = document.getElementById('splash');
+                    splash.style.opacity = '0';
+                    setTimeout(() => {
+                        splash.style.display = 'none';
+                        this.UI.switchView('scan'); // Start at Scan view
+                    }, 500);
+                }, 2500);
+            }
+        };
+
+        // Boot the App
+        window.onload = () => App.init();
+
+    </script>
+</body>
+</html>
