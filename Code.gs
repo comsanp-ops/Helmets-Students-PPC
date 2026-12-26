@@ -1,5 +1,6 @@
 // =========================================================================
-// 🚀 ระบบสแกนหมวกนิรภัยนักเรียน 2026 v3.0 (Complete Edition)
+// 🚀 ระบบสแกนหมวกนิรภัยนักเรียน 2026 v3.0 (Unified 2-File Edition)
+// รองรับทั้ง GitHub Pages (JSON API: doGet/doPost) และ Google Apps Script
 // ครบทุกเฟส: Scanner | Dashboard | QRCode | Telegram | DailySummary | Admin
 // =========================================================================
 
@@ -66,21 +67,10 @@ function getWebUrl() {
   }
 }
 
-function openApp() {
-  openPageModal_('scanner', 'เปิดระบบสแกนหมวกนิรภัย');
-}
-
-function openDashboard() {
-  openPageModal_('dashboard', 'เปิดหน้า Dashboard สถิติ');
-}
-
-function openQRCode() {
-  openPageModal_('qrcode', 'เปิดหน้าพิมพ์สติกเกอร์ QR Code');
-}
-
-function openAdmin() {
-  openPageModal_('admin', 'เปิดหน้าจัดการระบบ (Admin)');
-}
+function openApp() { openPageModal_('scanner', 'เปิดระบบสแกนหมวกนิรภัย'); }
+function openDashboard() { openPageModal_('dashboard', 'เปิดหน้า Dashboard สถิติ'); }
+function openQRCode() { openPageModal_('qrcode', 'เปิดหน้าพิมพ์สติกเกอร์ QR Code'); }
+function openAdmin() { openPageModal_('admin', 'เปิดหน้าจัดการระบบ (Admin)'); }
 
 function openPageModal_(page, dialogTitle) {
   const ui = SpreadsheetApp.getUi();
@@ -88,7 +78,7 @@ function openPageModal_(page, dialogTitle) {
   if (!baseUrl) {
     ui.alert(
       'ยังไม่ได้ Deploy Web App',
-      'กรุณาไปที่เมนู "Deploy" → "New deployment" → เลือกประเภท "Web app" แล้วจึงกดเปิดเมนูอีกครั้งครับ',
+      'กรุณาไปที่เมนู "Deploy" → "New deployment" → เลือกประเภท "Web app" (Execute as: Me, Who has access: Anyone) แล้วลองเปิดอีกครั้งครับ',
       ui.ButtonSet.OK
     );
     return;
@@ -100,59 +90,139 @@ function openPageModal_(page, dialogTitle) {
 
   const htmlString =
     '<div style="font-family: Prompt, sans-serif; padding: 18px; text-align: center; color: #1e293b;">' +
-      '<p style="margin: 0 0 14px; font-size: 14px; color: #475569;">คลิกปุ่มด้านล่างเพื่อเปิดหน้าที่ต้องการ</p>' +
-      '<a href="' + safeTarget + '" target="_blank" style="display: block; padding: 11px 16px; margin-bottom: 12px; background: linear-gradient(135deg,#0284c7,#2563eb); color: #fff; text-decoration: none; border-radius: 10px; font-weight: 600; font-size: 14px;">เปิดหน้าที่เลือกทันที</a>' +
-      '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;">' +
+      '<p style="margin: 0 0 12px; font-size: 13px; color: #475569;">คลิกปุ่มด้านล่างเพื่อเปิดระบบ (หรือคัดลอกลิงก์ API ไปใส่ใน GitHub Pages)</p>' +
+      '<a href="' + safeTarget + '" target="_blank" style="display: block; padding: 11px 16px; margin-bottom: 10px; background: linear-gradient(135deg,#0284c7,#2563eb); color: #fff; text-decoration: none; border-radius: 10px; font-weight: 600; font-size: 14px;">เปิดหน้าที่เลือกทันที</a>' +
+      '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">' +
         '<a href="' + safeBase + '?page=scanner" target="_blank" style="padding: 8px; background:#eff6ff; color:#1d4ed8; text-decoration:none; border-radius:8px; font-size:12px; font-weight:600;">📷 สแกนหมวก</a>' +
         '<a href="' + safeBase + '?page=dashboard" target="_blank" style="padding: 8px; background:#ecfdf5; color:#047857; text-decoration:none; border-radius:8px; font-size:12px; font-weight:600;">📊 Dashboard</a>' +
         '<a href="' + safeBase + '?page=qrcode" target="_blank" style="padding: 8px; background:#fdf2f8; color:#be185d; text-decoration:none; border-radius:8px; font-size:12px; font-weight:600;">🖨️ พิมพ์ QR</a>' +
         '<a href="' + safeBase + '?page=admin" target="_blank" style="padding: 8px; background:#fffbeb; color:#b45309; text-decoration:none; border-radius:8px; font-size:12px; font-weight:600;">⚙️ จัดการระบบ</a>' +
       '</div>' +
+      '<input type="text" readonly value="' + safeBase + '" onclick="this.select()" style="width:100%; box-sizing:border-box; padding:6px 8px; font-size:11px; border:1px solid #cbd5e1; border-radius:6px; color:#334155;">' +
     '</div>';
 
-  const html = HtmlService.createHtmlOutput(htmlString).setWidth(360).setHeight(230);
+  const html = HtmlService.createHtmlOutput(htmlString).setWidth(380).setHeight(260);
   ui.showModalDialog(html, dialogTitle);
 }
 
 // =========================================================================
-// 2. Web App Routing (doGet)
+// 2. Dual-Mode Web App & JSON REST API (GitHub Pages + GAS Direct)
 // =========================================================================
 
+function jsonOut_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
 function doGet(e) {
-  let page = 'scanner';
-  if (e && e.parameter && e.parameter.page) {
-    page = String(e.parameter.page).toLowerCase().trim();
+  const params = (e && e.parameter) ? e.parameter : {};
+  const action = params.action ? String(params.action).trim() : '';
+
+  // โหมด JSON API สำหรับเรียกจาก GitHub Pages (GET ?action=...)
+  if (action) {
+    try {
+      if (action === 'ping') {
+        return jsonOut_({ success: true, status: 'ok', version: '3.0', time: new Date().toISOString() });
+      }
+      if (action === 'getPublicConfig') {
+        return jsonOut_(getPublicConfig());
+      }
+      if (action === 'getMiniStats') {
+        return jsonOut_(getMiniStats());
+      }
+      if (action === 'getDashboardData') {
+        return jsonOut_(getDashboardData(params.date || ''));
+      }
+      if (action === 'getStudentsForQR') {
+        return jsonOut_(getStudentsForQR());
+      }
+      return jsonOut_({ success: false, error: 'ไม่รองรับคำสั่ง GET action: ' + action });
+    } catch (err) {
+      return jsonOut_({ success: false, error: err.message });
+    }
   }
 
-  let fileName = 'Index';
-  let title = 'สแกนหมวกนิรภัยนักเรียน';
-
-  if (page === 'dashboard') {
-    fileName = 'Dashboard';
-    title = 'Dashboard สถิติการสวมหมวกนิรภัย';
-  } else if (page === 'qrcode') {
-    fileName = 'QRCode';
-    title = 'พิมพ์สติกเกอร์ QR Code หมวกนิรภัย';
-  } else if (page === 'admin') {
-    fileName = 'Admin';
-    title = 'จัดการระบบและตั้งค่า - หมวกนิรภัย';
-  } else {
-    page = 'scanner';
+  // โหมดเปิดเว็บจาก Google Apps Script โดยตรง (รองรับทั้งไฟล์ชื่อ index และ Index)
+  let output;
+  try {
+    output = HtmlService.createHtmlOutputFromFile('index');
+  } catch (err1) {
+    try {
+      output = HtmlService.createHtmlOutputFromFile('Index');
+    } catch (err2) {
+      return jsonOut_({
+        success: true,
+        message: 'Helmet Scan v3.0 API Ready (ไม่พบไฟล์ index.html ใน Apps Script หากใช้งานผ่าน GitHub Pages สามารถเรียก API ได้ทันที)',
+        apiUrl: getWebUrl()
+      });
+    }
   }
 
   const settings = getSettingsMap_();
   const schoolName = String(settings[APP_CONFIG.SETTING_KEYS.SCHOOL_NAME] || APP_CONFIG.DEFAULTS.SCHOOL_NAME);
-
-  const template = HtmlService.createTemplateFromFile(fileName);
-  template.appUrl = getWebUrl();
-  template.currentPage = page;
-  template.schoolName = schoolName;
-
-  return template
-    .evaluate()
-    .setTitle(title + ' | ' + schoolName)
+  return output
+    .setTitle('ระบบสแกนหมวกนิรภัยนักเรียน | ' + schoolName)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function doPost(e) {
+  try {
+    let body = {};
+    if (e && e.postData && e.postData.contents) {
+      body = JSON.parse(e.postData.contents);
+    }
+    const action = String(body.action || '').trim();
+    if (!action) {
+      return jsonOut_({ success: false, error: 'กรุณาระบุ action ในคำขอ POST' });
+    }
+
+    switch (action) {
+      case 'processScan':
+        return jsonOut_(processScan(body.qrData, body.scannerName));
+      case 'getPublicConfig':
+        return jsonOut_(getPublicConfig());
+      case 'getMiniStats':
+        return jsonOut_(getMiniStats());
+      case 'getDashboardData':
+        return jsonOut_(getDashboardData(body.date || ''));
+      case 'getStudentsForQR':
+        return jsonOut_(getStudentsForQR());
+      case 'sendTelegramSummary':
+        return jsonOut_(sendTelegramSummary(body.date || ''));
+      case 'verifyAdminPin':
+        return jsonOut_(verifyAdminPin(body.pin));
+      case 'getAdminOverview':
+        return jsonOut_(getAdminOverview(body.pin));
+      case 'saveStudent':
+        return jsonOut_(saveStudent(body.pin, body.student || {}));
+      case 'deleteStudent':
+        return jsonOut_(deleteStudent(body.pin, body.studentId));
+      case 'bulkImportStudents':
+        return jsonOut_(bulkImportStudents(body.pin, body.rawText));
+      case 'saveSettingsFromWeb':
+        return jsonOut_(saveSettingsFromWeb(body.pin, body.settings || {}));
+      case 'sendTestTelegramFromWeb':
+        return jsonOut_(sendTestTelegramFromWeb(body.pin));
+      case 'setupTelegramTriggerFromWeb':
+        return jsonOut_(setupTelegramTriggerFromWeb(body.pin));
+      case 'setupDailySummaryTriggerFromWeb':
+        return jsonOut_(setupDailySummaryTriggerFromWeb(body.pin));
+      case 'clearAllTriggersFromWeb':
+        return jsonOut_(clearAllTriggersFromWeb(body.pin));
+      case 'saveDailySummaryFromWeb':
+        return jsonOut_(saveDailySummaryFromWeb(body.pin, body.date || ''));
+      case 'clearTodayLogFromWeb':
+        return jsonOut_(clearTodayLogFromWeb(body.pin));
+      case 'clearAllLogFromWeb':
+        return jsonOut_(clearAllLogFromWeb(body.pin, body.confirmWord));
+      default:
+        return jsonOut_({ success: false, error: 'ไม่รองรับ action: ' + action });
+    }
+  } catch (err) {
+    return jsonOut_({ success: false, error: 'API Error: ' + err.message });
+  }
 }
 
 // =========================================================================
@@ -192,7 +262,6 @@ function normalizeDateIso_(val) {
   if (!s) return '';
   if (s.charAt(0) === "'") s = s.substring(1).trim();
 
-  // ISO yyyy-MM-dd or yyyy/MM/dd
   let m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
   if (m) {
     let y = parseInt(m[1], 10);
@@ -200,7 +269,6 @@ function normalizeDateIso_(val) {
     return String(y).padStart(4, '0') + '-' + String(parseInt(m[2], 10)).padStart(2, '0') + '-' + String(parseInt(m[3], 10)).padStart(2, '0');
   }
 
-  // Thai/UK dd/MM/yyyy or dd-MM-yyyy
   m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
   if (m) {
     let d = parseInt(m[1], 10);
@@ -212,7 +280,6 @@ function normalizeDateIso_(val) {
     }
     return String(y).padStart(4, '0') + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');
   }
-
   return '';
 }
 
@@ -277,7 +344,6 @@ function isoAddDays_(isoDate, deltaDays) {
 function ensureSheetStructure_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 
-  // 1. Students
   let sSheet = ss.getSheetByName(APP_CONFIG.SHEETS.STUDENTS);
   if (!sSheet) sSheet = ss.insertSheet(APP_CONFIG.SHEETS.STUDENTS);
   if (sSheet.getLastRow() === 0) {
@@ -288,7 +354,6 @@ function ensureSheetStructure_() {
     sSheet.getRange('E:E').setNumberFormat('@');
   }
 
-  // 2. ScanLog
   let lSheet = ss.getSheetByName(APP_CONFIG.SHEETS.SCAN_LOG);
   if (!lSheet) lSheet = ss.insertSheet(APP_CONFIG.SHEETS.SCAN_LOG);
   if (lSheet.getLastRow() === 0) {
@@ -298,7 +363,6 @@ function ensureSheetStructure_() {
     lSheet.getRange('A:C').setNumberFormat('@');
   }
 
-  // 3. Settings
   let setSheet = ss.getSheetByName(APP_CONFIG.SHEETS.SETTINGS);
   if (!setSheet) setSheet = ss.insertSheet(APP_CONFIG.SHEETS.SETTINGS);
   if (setSheet.getLastRow() === 0) {
@@ -309,7 +373,6 @@ function ensureSheetStructure_() {
   }
   ensureDefaultSettingsRows_(setSheet);
 
-  // 4. DailySummary
   let dSheet = ss.getSheetByName(APP_CONFIG.SHEETS.DAILY_SUMMARY);
   if (!dSheet) dSheet = ss.insertSheet(APP_CONFIG.SHEETS.DAILY_SUMMARY);
   if (dSheet.getLastRow() === 0) {
@@ -390,7 +453,6 @@ function getPublicConfig() {
     schoolName: String(settings[APP_CONFIG.SETTING_KEYS.SCHOOL_NAME] || APP_CONFIG.DEFAULTS.SCHOOL_NAME),
     earlyCutoff: normalizeTimeStr_(settings[APP_CONFIG.SETTING_KEYS.EARLY_CUTOFF], false) || APP_CONFIG.DEFAULTS.EARLY_CUTOFF,
     lateCutoff: normalizeTimeStr_(settings[APP_CONFIG.SETTING_KEYS.LATE_CUTOFF], false) || APP_CONFIG.DEFAULTS.LATE_CUTOFF,
-    appUrl: getWebUrl(),
     todayIso: getTodayIso_(),
     todayThai: formatThaiDateLong_(getTodayIso_())
   };
@@ -475,7 +537,6 @@ function processScan(qrData, scannerName) {
     const scannedIdsToday = new Set();
     let duplicateTime = '';
 
-    // วนตรวจทุกแถวเพื่อกันพลาดกรณีแถวเรียงไม่ตามวันที่หรือมีแถวว่าง
     for (let i = 1; i < lData.length; i++) {
       const rowDateIso = normalizeDateIso_(lData[i][0]);
       if (rowDateIso !== todayIso) continue;
@@ -541,6 +602,8 @@ function getMiniStats() {
   const ss = ensureSheetStructure_();
   const sData = ss.getSheetByName(APP_CONFIG.SHEETS.STUDENTS).getDataRange().getValues();
   const lData = ss.getSheetByName(APP_CONFIG.SHEETS.SCAN_LOG).getDataRange().getValues();
+  const settings = getSettingsMap_();
+  const schoolName = String(settings[APP_CONFIG.SETTING_KEYS.SCHOOL_NAME] || APP_CONFIG.DEFAULTS.SCHOOL_NAME);
   const todayIso = getTodayIso_();
 
   const studentIds = new Set();
@@ -570,10 +633,12 @@ function getMiniStats() {
   }
 
   return {
+    schoolName: schoolName,
     total: studentIds.size,
     scanned: scannedToday.size,
     pending: Math.max(0, studentIds.size - scannedToday.size),
     recent: recent,
+    todayIso: todayIso,
     todayThai: formatThaiDateLong_(todayIso)
   };
 }
@@ -621,13 +686,12 @@ function getDashboardData(targetDateStr) {
   const schoolName = String(settings[APP_CONFIG.SETTING_KEYS.SCHOOL_NAME] || APP_CONFIG.DEFAULTS.SCHOOL_NAME);
   const earlyCutoffStr = normalizeTimeStr_(settings[APP_CONFIG.SETTING_KEYS.EARLY_CUTOFF], false) || APP_CONFIG.DEFAULTS.EARLY_CUTOFF;
   const lateCutoffStr = normalizeTimeStr_(settings[APP_CONFIG.SETTING_KEYS.LATE_CUTOFF], false) || APP_CONFIG.DEFAULTS.LATE_CUTOFF;
-  const earlyMins = parseTimeToMinutes_(earlyCutoffStr, 450); // 07:30
-  const lateMins = parseTimeToMinutes_(lateCutoffStr, 510);   // 08:30
+  const earlyMins = parseTimeToMinutes_(earlyCutoffStr, 450);
+  const lateMins = parseTimeToMinutes_(lateCutoffStr, 510);
 
   const todayIso = getTodayIso_();
   const selectedIso = normalizeDateIso_(targetDateStr) || todayIso;
 
-  // โหลดรายชื่อนักเรียนทั้งหมด
   const sData = studentSheet.getDataRange().getValues();
   const allStudents = {};
   const classSet = new Set();
@@ -651,7 +715,6 @@ function getDashboardData(targetDateStr) {
   const totalStudents = Object.keys(allStudents).length;
   const lData = logSheet.getDataRange().getValues();
 
-  // รวมสถิติรายวันจาก ScanLog สำหรับคำนวณ Streak, Available Dates, และ Trend จริง
   const dailyScannedSets = {};
   const selectedTimes = [];
   let scannedCount = 0;
@@ -685,7 +748,6 @@ function getDashboardData(targetDateStr) {
     }
   }
 
-  // รวมผลสรุปรายวันจากชีต DailySummary (เผื่อมีการล้าง ScanLog เก่าในอนาคต)
   const summaryMap = {};
   if (summarySheet && summarySheet.getLastRow() > 1) {
     const dRows = summarySheet.getRange(2, 1, summarySheet.getLastRow() - 1, 11).getValues();
@@ -708,7 +770,6 @@ function getDashboardData(targetDateStr) {
     }
   }
 
-  // นับ มาเช้า / ปกติ / มาสาย ของวันที่เลือก
   let early = 0, normal = 0, late = 0;
   Object.values(allStudents).forEach(s => {
     if (s.status === 'scanned') {
@@ -718,13 +779,10 @@ function getDashboardData(targetDateStr) {
     }
   });
 
-  // คำนวณ Peak Time จริง
   const peak = computePeakTimeBucket_(selectedTimes);
 
-  // คำนวณ Streak จริง (นับวันต่อเนื่องที่มีการสแกน และนับ 100% Streak)
   const activeDatesSet = new Set();
   const perfectDatesSet = new Set();
-
   Object.keys(dailyScannedSets).forEach(iso => {
     const c = dailyScannedSets[iso].size;
     if (c > 0) activeDatesSet.add(iso);
@@ -737,7 +795,6 @@ function getDashboardData(targetDateStr) {
 
   let streakDays = 0;
   let cursor = activeDatesSet.has(todayIso) ? todayIso : isoAddDays_(todayIso, -1);
-  // ข้ามเสาร์-อาทิตย์เฉพาะกรณีวันหยุดไม่มีการสแกน
   for (let guard = 0; guard < 365; guard++) {
     if (activeDatesSet.has(cursor)) {
       streakDays++;
@@ -770,7 +827,6 @@ function getDashboardData(targetDateStr) {
     }
   }
 
-  // สร้างกราฟแนวโน้มย้อนหลัง (14 วันล่าสุดที่มีข้อมูล)
   const allDatesSet = new Set(Object.keys(dailyScannedSets).concat(Object.keys(summaryMap)));
   allDatesSet.add(todayIso);
   const availableDates = Array.from(allDatesSet).sort().reverse().slice(0, 60);
@@ -782,23 +838,11 @@ function getDashboardData(targetDateStr) {
       const sc = liveSet ? liveSet.size : 0;
       const tot = totalStudents;
       const pct = tot > 0 ? Math.round((sc / tot) * 100) : 0;
-      return {
-        dateIso: iso,
-        label: formatThaiDateShort_(iso),
-        scanned: sc,
-        total: tot,
-        percentage: pct
-      };
+      return { dateIso: iso, label: formatThaiDateShort_(iso), scanned: sc, total: tot, percentage: pct };
     }
     const sm = summaryMap[iso];
     if (sm) {
-      return {
-        dateIso: iso,
-        label: formatThaiDateShort_(iso),
-        scanned: sm.scanned,
-        total: sm.total,
-        percentage: sm.percentage
-      };
+      return { dateIso: iso, label: formatThaiDateShort_(iso), scanned: sm.scanned, total: sm.total, percentage: sm.percentage };
     }
     return { dateIso: iso, label: formatThaiDateShort_(iso), scanned: 0, total: totalStudents, percentage: 0 };
   });
@@ -988,7 +1032,7 @@ function sendTelegramSummary(targetDateStr) {
 }
 
 // =========================================================================
-// 8. Phase 5: DailySummary Archival & Trigger Management (Fixed Date Parser)
+// 8. Phase 5: DailySummary Archival & Trigger Management
 // =========================================================================
 
 function saveDailySummary(targetDateStr) {
@@ -1039,13 +1083,7 @@ function saveDailySummary(targetDateStr) {
     return {
       success: true,
       message: (updated ? 'อัปเดต' : 'บันทึก') + 'สรุปวันที่ ' + dash.thaiDate + ' เรียบร้อย (' + dash.scanned + '/' + dash.total + ' คน, ' + dash.percentage + '%)',
-      summary: {
-        dateIso: dash.dateIso,
-        thaiDate: dash.thaiDate,
-        total: dash.total,
-        scanned: dash.scanned,
-        percentage: dash.percentage
-      }
+      summary: { dateIso: dash.dateIso, thaiDate: dash.thaiDate, total: dash.total, scanned: dash.scanned, percentage: dash.percentage }
     };
   } catch (e) {
     return { success: false, error: e.message };
@@ -1078,9 +1116,7 @@ function createDailyTrigger_(handlerName, rawTime) {
 
   const triggers = ScriptApp.getProjectTriggers();
   triggers.forEach(t => {
-    if (t.getHandlerFunction() === handlerName) {
-      ScriptApp.deleteTrigger(t);
-    }
+    if (t.getHandlerFunction() === handlerName) ScriptApp.deleteTrigger(t);
   });
 
   ScriptApp.newTrigger(handlerName)
@@ -1121,7 +1157,6 @@ function clearAllTriggers() {
   const ui = SpreadsheetApp.getUi();
   const confirm = ui.alert('ยืนยันการยกเลิก', 'ต้องการยกเลิกการตั้งเวลาอัตโนมัติ (Telegram และบันทึกสรุปประจำวัน) ทั้งหมดใช่หรือไม่?', ui.ButtonSet.YES_NO);
   if (confirm !== ui.Button.YES) return;
-
   const count = deleteManagedTriggers_();
   ui.alert('✅ ยกเลิกเรียบร้อย', 'ยกเลิกการตั้งเวลาอัตโนมัติแล้วจำนวน ' + count + ' รายการ', ui.ButtonSet.OK);
 }
@@ -1153,7 +1188,7 @@ function getManagedTriggersStatus_() {
 }
 
 // =========================================================================
-// 9. จัดการข้อมูลตัวอย่าง (Demo) & ล้างข้อมูล (พร้อมการป้องกันข้อมูลจริง)
+// 9. จัดการข้อมูลตัวอย่าง (Demo) & ล้างข้อมูล
 // =========================================================================
 
 function createDemoData() {
@@ -1204,7 +1239,6 @@ function createDemoData() {
     APP_CONFIG.SETTING_KEYS.EARLY_CUTOFF,
     APP_CONFIG.SETTING_KEYS.LATE_CUTOFF
   ]);
-  // คงค่าเดิมที่ผู้ใช้เคยตั้งไว้
   Object.keys(prevSettings).forEach(k => {
     const rawVal = prevSettings[k];
     if (rawVal !== '' && rawVal !== undefined && rawVal !== null) {
@@ -1214,7 +1248,7 @@ function createDemoData() {
   });
   setSheet.autoResizeColumns(1, 3);
 
-  ui.alert('🎉 สร้างข้อมูลตัวอย่างสำเร็จ', 'สร้างนักเรียนตัวอย่าง 10 คน และตรวจสอบชีตทั้ง 4 ชีตเรียบร้อยแล้ว\n(ค่าตั้งค่า Telegram และ PIN เดิมถูกเก็บรักษาไว้)', ui.ButtonSet.OK);
+  ui.alert('🎉 สร้างข้อมูลตัวอย่างสำเร็จ', 'สร้างนักเรียนตัวอย่าง 10 คน และตรวจสอบชีตทั้ง 4 ชีตเรียบร้อยแล้ว', ui.ButtonSet.OK);
 }
 
 function deleteTodayLogRows_() {
@@ -1454,7 +1488,6 @@ function bulkImportStudents(pin, rawText) {
     const toAppend = [];
 
     lines.forEach(line => {
-      // รองรับทั้ง Comma และ Tab (คัดลอกจาก Excel/Sheets ได้โดยตรง)
       const cols = line.includes('\t') ? line.split('\t') : line.split(',');
       const id = String(cols[0] || '').replace(/^"|"$/g, '').trim();
       const firstName = String(cols[1] || '').replace(/^"|"$/g, '').trim();
@@ -1462,7 +1495,6 @@ function bulkImportStudents(pin, rawText) {
       const cls = String(cols[3] || '').replace(/^"|"$/g, '').trim();
       const qrData = String(cols[4] || '').replace(/^"|"$/g, '').trim() || id;
 
-      // ข้ามแถวหัวตาราง
       if (!id || !firstName || !cls || id === 'รหัสนักเรียน') {
         skipped++;
         return;
@@ -1476,7 +1508,7 @@ function bulkImportStudents(pin, rawText) {
         updated++;
       } else {
         toAppend.push([id, firstName, lastName, cls, qrData]);
-        rowMap[id] = -1; // กันซ้ำภายใน batch เดียวกัน
+        rowMap[id] = -1;
         added++;
       }
     });
