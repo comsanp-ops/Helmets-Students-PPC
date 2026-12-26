@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="th" class="h-full" data-theme="civic-navy">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Dashboard สถิติการสวมหมวกนิรภัย</title>
+  <script>
+    (function(){
+      const t = localStorage.getItem('helmet_ui_theme') || 'civic-navy';
+      document.documentElement.setAttribute('data-theme', t);
+      if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            heading: ['Prompt', 'sans-serif'],
+            body: ['Sarabun', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Sarabun', sans-serif; }
+    h1, h2, h3, h4, button, th, .font-heading { font-family: 'Prompt', sans-serif; }
+    .rainbow-bar { background: linear-gradient(90deg, #3b82f6, #ec4899, #10b981, #f59e0b, #8b5cf6); }
+    .progress-fill { transition: width 0.8s ease-out; }
+    .mascot-icon { transition: left 0.8s ease-out; }
+
+    /* ===== 4-Theme Layout System ===== */
+    .app-sidebar { width: 260px; transition: transform 0.25s ease; }
+    .portal-banner { display: none; }
+
+    html[data-theme="civic-navy"] .app-sidebar { background: linear-gradient(180deg, #0F172A 0%, #13203C 100%); color: #e2e8f0; }
+    html[data-theme="civic-navy"] .sb-brand { border-bottom: 1px solid rgba(255,255,255,0.08); }
+    html[data-theme="civic-navy"] .sb-link { color: #cbd5e1; }
+    html[data-theme="civic-navy"] .sb-link:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    html[data-theme="civic-navy"] .sb-link.active { background: linear-gradient(90deg, #0ea5e9, #22d3ee); color: #fff; box-shadow: 0 8px 20px -4px rgba(14,165,233,0.45); font-weight: 700; }
+    html[data-theme="civic-navy"] .sb-profile { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); }
+
+    html[data-theme="academic-purple"] .app-sidebar { background: linear-gradient(180deg, #3B0764 0%, #4C1D95 100%); color: #f3e8ff; }
+    html[data-theme="academic-purple"] .sb-brand { border-bottom: 1px solid rgba(255,255,255,0.12); }
+    html[data-theme="academic-purple"] .sb-link { color: #e9d5ff; }
+    html[data-theme="academic-purple"] .sb-link:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    html[data-theme="academic-purple"] .sb-link.active { background: #ffffff; color: #4C1D95; font-weight: 700; border-radius: 1rem 0 0 1rem; margin-right: -1rem; padding-right: 1.5rem; box-shadow: 0 6px 16px rgba(0,0,0,0.18); }
+    html[data-theme="academic-purple"] .sb-profile { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); }
+
+    html[data-theme="magenta-light"] .app-sidebar { background: #ffffff; color: #334155; border-right: 1px solid #fce7f3; }
+    html.dark[data-theme="magenta-light"] .app-sidebar { background: #0f172a; color: #e2e8f0; border-right-color: #1e293b; }
+    html[data-theme="magenta-light"] .sb-brand { background: linear-gradient(135deg, #db2777, #f43f5e); color: #ffffff; }
+    html[data-theme="magenta-light"] .sb-brand-sub { color: rgba(255,255,255,0.85) !important; }
+    html[data-theme="magenta-light"] .sb-link { color: #475569; }
+    html.dark[data-theme="magenta-light"] .sb-link { color: #cbd5e1; }
+    html[data-theme="magenta-light"] .sb-link:hover { background: #fdf2f8; color: #db2777; }
+    html[data-theme="magenta-light"] .sb-link.active { background: #EC4899; color: #fff; box-shadow: 0 8px 18px -4px rgba(236,72,153,0.45); font-weight: 700; }
+    html[data-theme="magenta-light"] .sb-icon { background: #fdf2f8; color: #db2777; }
+    html[data-theme="magenta-light"] .sb-link.active .sb-icon { background: rgba(255,255,255,0.22); color: #fff; }
+    html[data-theme="magenta-light"] .sb-profile { background: #fdf2f8; border: 1px solid #fbcfe8; color: #831843; }
+    html.dark[data-theme="magenta-light"] .sb-profile { background: #1e293b; border-color: #334155; color: #f8fafc; }
+
+    html[data-theme="public-portal"] .app-sidebar,
+    html[data-theme="public-portal"] .top-sidebar-header,
+    html[data-theme="public-portal"] #sidebar-backdrop { display: none !important; }
+    html[data-theme="public-portal"] .portal-banner { display: block; }
+    html[data-theme="public-portal"] .main-column { padding-left: 0 !important; }
+
+    .theme-chip.active-chip { outline: 2px solid #38bdf8; outline-offset: 2px; transform: scale(1.06); }
+
+    /* Official A4 Printable Report View */
+    #printable-report { display: none; }
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      html, body { background: #fff !important; color: #000 !important; margin: 0 !important; padding: 0 !important; }
+      .no-print { display: none !important; }
+      #printable-report { display: block !important; width: 100% !important; background: #fff !important; color: #000 !important; }
+      #printable-report table { page-break-inside: auto; }
+      #printable-report tr { page-break-inside: avoid; page-break-after: auto; }
+      #printable-report thead { display: table-header-group; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#F1F5F9] dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-300">
+
+  <!-- Toast -->
+  <div id="toast" class="no-print fixed top-6 left-1/2 -translate-x-1/2 z-[90] hidden max-w-sm w-[92%]">
+    <div class="bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-sm font-heading border border-slate-700">
+      <span id="toast-icon">✅</span>
+      <span id="toast-msg" class="flex-1">ข้อความ</span>
+    </div>
+  </div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="no-print fixed inset-0 bg-slate-950/60 z-40 hidden lg:hidden"></div>
+
+  <div class="no-print min-h-screen flex">
+    <!-- Left Sidebar (Themes A, B, C) -->
+    <aside id="app-sidebar" class="app-sidebar fixed inset-y-0 left-0 z-50 flex flex-col justify-between shadow-xl -translate-x-full lg:translate-x-0">
+      <div>
+        <div class="sb-brand p-5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center text-2xl shrink-0">🪖</div>
+            <div class="min-w-0">
+              <h1 class="text-sm font-bold leading-tight truncate">หมวกนิรภัย v3.0</h1>
+              <p id="sb-school-name" class="sb-brand-sub text-[11px] opacity-75 truncate"><?= schoolName ?></p>
+            </div>
+          </div>
+          <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg bg-white/10 text-xs">✕</button>
+        </div>
+
+        <nav class="p-4 space-y-1.5">
+          <p class="px-3 text-[10px] font-heading uppercase tracking-wider opacity-55 mb-2">เมนูหลัก</p>
+          <a href="<?= appUrl ? appUrl + '?page=scanner' : '#' ?>" target="_top"
+             class="sb-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-heading transition">
+            <span class="sb-icon w-8 h-8 rounded-lg flex items-center justify-center text-base">📷</span>
+            <span>สแกนหมวกนิรภัย</span>
+          </a>
+          <a href="<?= appUrl ? appUrl + '?page=dashboard' : '#' ?>" target="_top"
+             class="sb-link active flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-heading transition">
+            <span class="sb-icon w-8 h-8 rounded-lg flex items-center justify-center text-base">📊</span>
+            <span>Dashboard สถิติ</span>
+          </a>
+          <a href="<?= appUrl ? appUrl + '?page=qrcode' : '#' ?>" target="_top"
+             class="sb-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-heading transition">
+            <span class="sb-icon w-8 h-8 rounded-lg flex items-center justify-center text-base">🖨️</span>
+            <span>พิมพ์สติกเกอร์ QR</span>
+          </a>
+          <a href="<?= appUrl ? appUrl + '?page=admin' : '#' ?>" target="_top"
+             class="sb-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-heading transition">
+            <span class="sb-icon w-8 h-8 rounded-lg flex items-center justify-center text-base">⚙️</span>
+            <span>จัดการระบบ (Admin)</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-4 space-y-3">
+        <div class="sb-profile rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-heading font-semibold opacity-80">🎨 สลับธีมหน้าจอ</span>
+            <button onclick="toggleDarkMode()" class="px-2 py-1 rounded-lg bg-amber-400/20 text-amber-400 text-xs font-heading" title="สลับโหมดมืด">
+              <span class="dark-icon-el">🌙</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button onclick="setTheme('civic-navy')" data-set-theme="civic-navy" class="theme-chip py-1.5 rounded-lg text-[11px] font-heading font-bold bg-[#0F172A] text-sky-300 border border-sky-400/40" title="Theme A: Civic Navy">A</button>
+            <button onclick="setTheme('academic-purple')" data-set-theme="academic-purple" class="theme-chip py-1.5 rounded-lg text-[11px] font-heading font-bold bg-[#4C1D95] text-purple-100 border border-purple-300/40" title="Theme B: Academic Purple">B</button>
+            <button onclick="setTheme('magenta-light')" data-set-theme="magenta-light" class="theme-chip py-1.5 rounded-lg text-[11px] font-heading font-bold bg-[#EC4899] text-white" title="Theme C: Magenta Light">C</button>
+            <button onclick="setTheme('public-portal')" data-set-theme="public-portal" class="theme-chip py-1.5 rounded-lg text-[11px] font-heading font-bold bg-gradient-to-r from-blue-800 to-amber-500 text-white" title="Theme D: Public Portal">D</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="main-column flex-1 flex flex-col min-w-0 lg:pl-[260px]">
+
+      <!-- Top Header (Themes A, B, C) -->
+      <header class="top-sidebar-header bg-white/95 dark:bg-slate-900/95 backdrop-blur-md sticky top-0 z-30 shadow-sm">
+        <div class="px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-lg">☰</button>
+            <div class="min-w-0">
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">📊 Dashboard สถิติการสวมหมวกนิรภัย</h2>
+              <p id="header-school-name" class="text-xs text-slate-500 dark:text-slate-400 truncate"><?= schoolName ?></p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="fetchData(false)" class="px-3 py-2 rounded-xl bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 text-xs font-heading font-semibold">🔄 รีเฟรช</button>
+            <button onclick="toggleDarkMode()" class="p-2 rounded-xl bg-amber-100 dark:bg-slate-800 text-amber-600 dark:text-amber-300 text-sm"><span class="dark-icon-el">🌙</span></button>
+          </div>
+        </div>
+        <div class="h-1 w-full rainbow-bar"></div>
+      </header>
+
+      <!-- Theme D: Public Portal Hero Banner & Pill Tabs -->
+      <section class="portal-banner">
+        <div class="bg-gradient-to-r from-[#0F172A] via-[#1E3A8A] to-[#D97706] text-white px-4 sm:px-6 pt-5 pb-8 shadow-lg">
+          <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3 text-center sm:text-left">
+              <div class="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center text-3xl">📊</div>
+              <div>
+                <h1 class="text-xl sm:text-2xl font-extrabold">Dashboard สถิติการสวมหมวกนิรภัย</h1>
+                <p id="portal-school-name" class="text-xs sm:text-sm text-blue-100"><?= schoolName ?></p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 bg-black/20 p-1.5 rounded-xl backdrop-blur-sm">
+              <button onclick="setTheme('civic-navy')" data-set-theme="civic-navy" class="theme-chip px-2.5 py-1 rounded-lg text-[11px] font-heading font-bold bg-[#0F172A] text-sky-300">A</button>
+              <button onclick="setTheme('academic-purple')" data-set-theme="academic-purple" class="theme-chip px-2.5 py-1 rounded-lg text-[11px] font-heading font-bold bg-[#4C1D95] text-purple-100">B</button>
+              <button onclick="setTheme('magenta-light')" data-set-theme="magenta-light" class="theme-chip px-2.5 py-1 rounded-lg text-[11px] font-heading font-bold bg-[#EC4899] text-white">C</button>
+              <button onclick="setTheme('public-portal')" data-set-theme="public-portal" class="theme-chip px-2.5 py-1 rounded-lg text-[11px] font-heading font-bold bg-amber-500 text-white">D</button>
+              <button onclick="toggleDarkMode()" class="px-2 py-1 rounded-lg bg-white/15 text-xs"><span class="dark-icon-el">🌙</span></button>
+            </div>
+          </div>
+        </div>
+        <div class="max-w-6xl mx-auto px-4 -mt-5 mb-2 flex flex-wrap justify-center gap-2">
+          <a href="<?= appUrl ? appUrl + '?page=scanner' : '#' ?>" target="_top" class="px-5 py-2.5 rounded-full text-xs font-heading font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-md transition">📷 สแกนหมวก</a>
+          <a href="<?= appUrl ? appUrl + '?page=dashboard' : '#' ?>" target="_top" class="px-5 py-2.5 rounded-full text-xs font-heading font-bold bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-lg ring-2 ring-white">📊 Dashboard สถิติ</a>
+          <a href="<?= appUrl ? appUrl + '?page=qrcode' : '#' ?>" target="_top" class="px-5 py-2.5 rounded-full text-xs font-heading font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-md transition">🖨️ พิมพ์สติกเกอร์ QR</a>
+          <a href="<?= appUrl ? appUrl + '?page=admin' : '#' ?>" target="_top" class="px-5 py-2.5 rounded-full text-xs font-heading font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-md transition">⚙️ จัดการระบบ</a>
+        </div>
+      </section>
+
+      <!-- Main Dashboard Content -->
+      <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-5">
+
+        <!-- Header Controls & Actions -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center flex-wrap gap-2">
+              <h2 class="text-xl font-bold text-slate-900 dark:text-white">สรุปสถิติประจำวัน</h2>
+              <span id="badge-100" class="hidden px-2.5 py-0.5 rounded-full text-xs font-heading font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                ⭐ 100% Morning Star!
+              </span>
+            </div>
+            <p id="current-date" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> กำลังโหลดข้อมูล...
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="date-select" onchange="onDateChange()"
+                    class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-heading font-semibold px-3 py-2 rounded-xl outline-none focus:ring-2 focus:ring-sky-400">
+              <option value="">📅 วันนี้</option>
+            </select>
+            <button onclick="sendTelegram()" id="btn-telegram"
+                    class="px-3.5 py-2 rounded-xl bg-[#0088cc] hover:bg-[#0077b5] text-white text-xs font-semibold shadow-sm flex items-center gap-1.5 transition">
+              📤 ส่ง Telegram
+            </button>
+            <button onclick="exportToCSV()"
+                    class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5 transition">
+              📥 Export CSV
+            </button>
+            <button onclick="printDailyReport()"
+                    class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm flex items-center gap-1.5 transition">
+              🖨️ พิมพ์รายงาน A4
+            </button>
+          </div>
+        </div>
+
+        <!-- 5 Vibrant Gradient KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+          <div class="relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-lg">
+            <div class="absolute -right-3 -bottom-3 w-16 h-16 rounded-full bg-white/10"></div>
+            <div class="absolute right-2 bottom-1 text-5xl opacity-20 select-none">👥</div>
+            <p class="text-xs text-blue-100 font-heading">นักเรียนทั้งหมด</p>
+            <p id="stat-total" class="text-3xl font-extrabold font-heading mt-1">-</p>
+          </div>
+          <div class="relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg">
+            <div class="absolute -right-3 -bottom-3 w-16 h-16 rounded-full bg-white/10"></div>
+            <div class="absolute right-2 bottom-1 text-5xl opacity-20 select-none">✅</div>
+            <p class="text-xs text-emerald-100 font-heading">สแกนแล้ว</p>
+            <p id="stat-scanned" class="text-3xl font-extrabold font-heading mt-1">-</p>
+          </div>
+          <div class="relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-lg">
+            <div class="absolute -right-3 -bottom-3 w-16 h-16 rounded-full bg-white/10"></div>
+            <div class="absolute right-2 bottom-1 text-5xl opacity-20 select-none">❌</div>
+            <p class="text-xs text-rose-100 font-heading">ยังไม่สแกน</p>
+            <p id="stat-pending" class="text-3xl font-extrabold font-heading mt-1">-</p>
+          </div>
+          <div class="relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-lg">
+            <div class="absolute -right-3 -bottom-3 w-16 h-16 rounded-full bg-white/10"></div>
+            <div class="absolute right-2 bottom-1 text-5xl opacity-20 select-none">🔥</div>
+            <p class="text-xs text-amber-100 font-heading">สแกนต่อเนื่อง</p>
+            <p id="stat-streak" class="text-3xl font-extrabold font-heading mt-1">- วัน</p>
+            <p id="stat-perfect-streak" class="text-[10px] text-amber-100 mt-0.5">ครบ 100% ต่อเนื่อง: - วัน</p>
+          </div>
+          <div class="col-span-2 lg:col-span-1 relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-violet-600 to-purple-600 text-white shadow-lg">
+            <div class="absolute -right-3 -bottom-3 w-16 h-16 rounded-full bg-white/10"></div>
+            <div class="absolute right-2 bottom-1 text-5xl opacity-20 select-none">⚡</div>
+            <p class="text-xs text-purple-100 font-heading">ช่วงเวลามามากสุด</p>
+            <p id="stat-peak" class="text-xl font-extrabold font-heading mt-2">-</p>
+            <p id="stat-peak-count" class="text-[10px] text-purple-100 mt-0.5">-</p>
+          </div>
+        </div>
+
+        <!-- Overall Progress Bar with Bus Mascot -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-l-4 border-sky-500 p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-800 dark:text-white">ความสำเร็จภาพรวมโรงเรียน</h3>
+            <span id="overall-percentage" class="text-sm font-extrabold font-heading text-blue-600 dark:text-sky-400">0%</span>
+          </div>
+          <div class="w-full h-4 bg-slate-200 dark:bg-slate-800 rounded-full relative mt-4 overflow-visible">
+            <div id="overall-progress" class="progress-fill h-4 rounded-full bg-gradient-to-r from-blue-600 via-emerald-500 to-amber-500" style="width: 0%"></div>
+            <div id="mascot-bus" class="mascot-icon absolute -top-4 text-xl select-none" style="left: 2%; transform: translateX(-50%);">🚌</div>
+          </div>
+        </div>
+
+        <!-- Annotated Charts Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-blue-500 p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-800 dark:text-white">📊 สถิติการสแกนแยกตามชั้นเรียน</h3>
+              <span class="text-[11px] text-slate-400 font-heading">แสดงป้ายจำนวน + ร้อยละบนแท่งกราฟ</span>
+            </div>
+            <div class="relative h-72 w-full"><canvas id="classChart"></canvas></div>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-pink-500 p-5">
+            <h3 class="text-sm font-bold text-slate-800 dark:text-white mb-0.5">🕒 สัดส่วนช่วงเวลามาถึงโรงเรียน</h3>
+            <p id="cutoff-note" class="text-xs text-slate-400 mb-3">เกณฑ์ตั้งค่าจากชีต Settings</p>
+            <div class="relative h-64 w-full flex items-center justify-center"><canvas id="timeChart"></canvas></div>
+          </div>
+        </div>
+
+        <!-- 14-Day Trend Chart -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-purple-500 p-5">
+          <h3 class="text-sm font-bold text-slate-800 dark:text-white mb-4">📈 แนวโน้มร้อยละการสวมหมวกนิรภัยย้อนหลัง (14 วันล่าสุด)</h3>
+          <div class="relative h-60 w-full"><canvas id="trendChart"></canvas></div>
+        </div>
+
+        <!-- Filter Tools -->
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <input type="text" id="search-input" placeholder="🔍 ค้นหารหัส หรือ ชื่อนักเรียน..."
+                 class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3.5 py-2.5 outline-none focus:ring-2 focus:ring-sky-400">
+          <select id="class-filter"
+                  class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-sky-400">
+            <option value="all">🏫 ทุกชั้นเรียน</option>
+          </select>
+          <select id="status-filter"
+                  class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-sky-400">
+            <option value="all">🚦 ทุกสถานะ</option>
+            <option value="scanned">✅ สแกนแล้วทั้งหมด</option>
+            <option value="pending">❌ ยังไม่สแกน</option>
+            <option value="early">💙 มาเช้า</option>
+            <option value="normal">💚 ปกติ</option>
+            <option value="late">🧡 มาสาย</option>
+          </select>
+          <select id="sort-filter"
+                  class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-sky-400">
+            <option value="default">↕️ เรียงยังไม่สแกนก่อน</option>
+            <option value="name">ก-ฮ ชื่อนักเรียน</option>
+            <option value="id"># รหัสนักเรียน</option>
+            <option value="time">⏰ เวลาสแกนล่าสุด</option>
+          </select>
+        </div>
+
+        <!-- Loading Spinner -->
+        <div id="loading-spinner" class="flex flex-col items-center justify-center py-14">
+          <div class="text-4xl animate-bounce mb-3">🪖</div>
+          <p class="text-sm text-slate-500 font-heading">กำลังโหลดข้อมูลสถิติ...</p>
+        </div>
+
+        <!-- Rainbow Header & Pastel Tinted Columns Table -->
+        <div id="student-table-container" class="hidden bg-white dark:bg-slate-900 rounded-2xl shadow-sm overflow-hidden border border-slate-200/70 dark:border-slate-800">
+          <div class="overflow-x-auto max-h-[65vh]">
+            <table class="w-full text-xs sm:text-sm border-collapse">
+              <thead class="sticky top-0 z-10 text-white">
+                <tr>
+                  <th class="bg-blue-600 py-3 px-3 text-center whitespace-nowrap">รหัส</th>
+                  <th class="bg-pink-600 py-3 px-3 text-left whitespace-nowrap">ชื่อ - นามสกุล</th>
+                  <th class="bg-emerald-600 py-3 px-3 text-center whitespace-nowrap">ชั้นเรียน</th>
+                  <th class="bg-amber-500 py-3 px-3 text-center whitespace-nowrap">สถานะ</th>
+                  <th class="bg-purple-600 py-3 px-3 text-center whitespace-nowrap">เวลาสแกน</th>
+                  <th class="bg-cyan-600 py-3 px-3 text-left whitespace-nowrap">ผู้บันทึก</th>
+                </tr>
+              </thead>
+              <tbody id="student-list" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+          <div id="empty-state" class="hidden py-12 text-center text-slate-400 text-sm">
+            🔍 ไม่พบข้อมูลนักเรียนตามเงื่อนไขที่กรอง
+          </div>
+          <div class="px-4 py-2.5 text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex justify-between">
+            <span id="filtered-count">แสดง 0 รายการ</span>
+            <span>อัปเดตอัตโนมัติทุก 2 นาที</span>
+          </div>
+        </div>
+      </main>
+
+      <footer class="text-center py-4 text-xs text-slate-400 dark:text-slate-500">
+        ระบบสแกนหมวกนิรภัยนักเรียน 2026 v3.0 • Thai Civic & EdTech Vibrant Design System
+      </footer>
+    </div>
+  </div>
+
+  <!-- Official A4 Printable Report View -->
+  <div id="printable-report" class="p-6 text-black">
+    <div class="text-center mb-5 pb-3 border-b-2 border-black">
+      <div class="text-3xl mb-1">🪖</div>
+      <h1 class="text-xl font-bold">รายงานสรุปการสวมหมวกนิรภัยนักเรียนประจำวัน</h1>
+      <p id="print-school" class="text-base font-semibold mt-0.5">-</p>
+      <p id="print-date" class="text-sm mt-0.5">-</p>
+    </div>
+
+    <div class="mb-5">
+      <h2 class="text-sm font-bold mb-2">ตอนที่ 1 : สรุปสถิติภาพรวม</h2>
+      <table class="w-full border-collapse border border-black text-xs text-center">
+        <thead>
+          <tr class="bg-gray-100">
+            <th class="border border-black p-2">นักเรียนทั้งหมด (คน)</th>
+            <th class="border border-black p-2">สแกนแล้ว (คน)</th>
+            <th class="border border-black p-2">ยังไม่สแกน (คน)</th>
+            <th class="border border-black p-2">ร้อยละ (%)</th>
+            <th class="border border-black p-2">มาเช้า / ปกติ / สาย</th>
+            <th class="border border-black p-2">Peak Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td id="print-total" class="border border-black p-2 font-bold">0</td>
+            <td id="print-scanned" class="border border-black p-2 font-bold">0</td>
+            <td id="print-pending" class="border border-black p-2 font-bold">0</td>
+            <td id="print-percent" class="border border-black p-2 font-bold">0%</td>
+            <td id="print-timing" class="border border-black p-2">0 / 0 / 0</td>
+            <td id="print-peak" class="border border-black p-2">-</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mb-8">
+      <h2 class="text-sm font-bold mb-2">ตอนที่ 2 : รายชื่อนักเรียนประจำวัน (เรียงผู้ยังไม่สแกนขึ้นก่อน)</h2>
+      <table class="w-full border-collapse border border-black text-xs">
+        <thead>
+          <tr class="bg-gray-100">
+            <th class="border border-black p-1.5 w-10">ที่</th>
+            <th class="border border-black p-1.5 w-20">รหัส</th>
+            <th class="border border-black p-1.5 text-left">ชื่อ - นามสกุล</th>
+            <th class="border border-black p-1.5 w-24">ชั้นเรียน</th>
+            <th class="border border-black p-1.5 w-24">สถานะ</th>
+            <th class="border border-black p-1.5 w-20">เวลา</th>
+            <th class="border border-black p-1.5 w-28">ผู้บันทึก</th>
+          </tr>
+        </thead>
+        <tbody id="print-table-body"></tbody>
+      </table>
+    </div>
+
+    <div class="mt-8">
+      <h2 class="text-sm font-bold mb-6">ตอนที่ 3 : การลงชื่อรับรองรายงาน</h2>
+      <div class="grid grid-cols-2 gap-12 text-xs text-center">
+        <div>
+          <p class="mb-8">ลงชื่อ...........................................................</p>
+          <p>(...........................................................)</p>
+          <p class="mt-1">ครูเวรประจำวัน / ผู้รายงาน</p>
+        </div>
+        <div>
+          <p class="mb-8">ลงชื่อ...........................................................</p>
+          <p>(...........................................................)</p>
+          <p class="mt-1">ผู้อำนวยการสถานศึกษา</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentDashData = null;
+    let globalStudentData = [];
+    let selectedDateIso = '';
+    let classChartInstance = null;
+    let timeChartInstance = null;
+    let trendChartInstance = null;
+    let hasCelebrated = false;
+
+    function escapeHtml(str) {
+      return String(str === undefined || str === null ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function csvCell(val) {
+      return '"' + String(val === undefined || val === null ? '' : val).replace(/"/g, '""') + '"';
+    }
+
+    function syncThemeUI() {
+      const theme = document.documentElement.getAttribute('data-theme') || 'civic-navy';
+      document.querySelectorAll('[data-set-theme]').forEach(btn => {
+        btn.classList.toggle('active-chip', btn.getAttribute('data-set-theme') === theme);
+      });
+      const isDark = document.documentElement.classList.contains('dark');
+      document.querySelectorAll('.dark-icon-el').forEach(el => { el.innerText = isDark ? '☀️' : '🌙'; });
+    }
+
+    function setTheme(themeName) {
+      document.documentElement.setAttribute('data-theme', themeName);
+      localStorage.setItem('helmet_ui_theme', themeName);
+      syncThemeUI();
+      toggleMobileSidebar(false);
+    }
+
+    function toggleDarkMode() {
+      document.documentElement.classList.toggle('dark');
+      const isDark = document.documentElement.classList.contains('dark');
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+      syncThemeUI();
+      if (currentDashData) renderCharts(currentDashData);
+    }
+
+    function toggleMobileSidebar(open) {
+      const sb = document.getElementById('app-sidebar');
+      const bd = document.getElementById('sidebar-backdrop');
+      if (open) { sb.classList.remove('-translate-x-full'); bd.classList.remove('hidden'); }
+      else { sb.classList.add('-translate-x-full'); bd.classList.add('hidden'); }
+    }
+
+    function showToast(msg, ok = true) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-icon').innerText = ok ? '✅' : '❌';
+      document.getElementById('toast-msg').innerText = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 3500);
+    }
+
+    // ===== Annotated Chart.js Helpers (Pill Badges directly on Bars, Donut & Line) =====
+    function drawPill(ctx, text, cx, cy, bgColor, textColor, borderColor) {
+      ctx.save();
+      ctx.font = '700 11px Prompt, sans-serif';
+      const tw = ctx.measureText(text).width;
+      const padX = 7;
+      const w = tw + padX * 2;
+      const h = 20;
+      const x = cx - w / 2;
+      const y = cy - h / 2;
+      const r = h / 2;
+
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+
+      ctx.fillStyle = bgColor;
+      ctx.fill();
+      if (borderColor) {
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, cx, cy + 0.5);
+      ctx.restore();
+    }
+
+    const barAnnotatedPlugin = {
+      id: 'barAnnotatedPlugin',
+      afterDatasetsDraw(chart) {
+        const { ctx, data } = chart;
+        const meta0 = chart.getDatasetMeta(0);
+        const meta1 = chart.getDatasetMeta(1);
+        if (!meta0 || !meta1) return;
+
+        // Embedded value pills inside/near each bar
+        [meta0, meta1].forEach((meta, dsIdx) => {
+          if (meta.hidden) return;
+          meta.data.forEach((bar, i) => {
+            const val = Number(data.datasets[dsIdx].data[i]) || 0;
+            if (val <= 0) return;
+            const barHeight = Math.abs(bar.base - bar.y);
+            const yPos = barHeight >= 28 ? (bar.y + barHeight / 2) : (bar.y - 12);
+            const bg = dsIdx === 0 ? '#065f46' : '#9f1239';
+            drawPill(ctx, String(val), bar.x, yPos, bg, '#ffffff', 'rgba(255,255,255,0.65)');
+          });
+        });
+
+        // Floating completion % badge above each class group
+        const count = data.labels.length;
+        for (let i = 0; i < count; i++) {
+          const sVal = Number(data.datasets[0].data[i]) || 0;
+          const pVal = Number(data.datasets[1].data[i]) || 0;
+          const tot = sVal + pVal;
+          if (tot <= 0) continue;
+          const pct = Math.round((sVal / tot) * 100);
+          const b0 = meta0.data[i];
+          const b1 = meta1.data[i];
+          const cx = (b0.x + b1.x) / 2;
+          const topY = Math.min(b0.y, b1.y) - 18;
+          const badgeBg = pct === 100 ? '#dcfce7' : (pct >= 80 ? '#e0f2fe' : '#fef3c7');
+          const badgeTxt = pct === 100 ? '#166534' : (pct >= 80 ? '#075985' : '#92400e');
+          const badgeBorder = pct === 100 ? '#86efac' : (pct >= 80 ? '#7dd3fc' : '#fcd34d');
+          drawPill(ctx, pct + '%', cx, Math.max(12, topY), badgeBg, badgeTxt, badgeBorder);
+        }
+      }
+    };
+
+    const donutAnnotatedPlugin = {
+      id: 'donutAnnotatedPlugin',
+      afterDatasetsDraw(chart) {
+        const { ctx, data } = chart;
+        const meta = chart.getDatasetMeta(0);
+        if (!meta || !meta.data || !chart.$hasRealTimingData) return;
+        const vals = data.datasets[0].data.map(Number);
+        const total = vals.reduce((a, b) => a + b, 0);
+        if (total <= 0) return;
+
+        meta.data.forEach((arc, idx) => {
+          const v = vals[idx];
+          if (v <= 0) return;
+          const pct = Math.round((v / total) * 100);
+          const angle = (arc.startAngle + arc.endAngle) / 2;
+          const r = (arc.innerRadius + arc.outerRadius) / 2;
+          const x = arc.x + Math.cos(angle) * r;
+          const y = arc.y + Math.sin(angle) * r;
+          drawPill(ctx, `${v} (${pct}%)`, x, y, 'rgba(255,255,255,0.95)', '#0f172a', 'rgba(15,23,42,0.15)');
+        });
+      }
+    };
+
+    const lineAnnotatedPlugin = {
+      id: 'lineAnnotatedPlugin',
+      afterDatasetsDraw(chart) {
+        const { ctx, data } = chart;
+        const meta = chart.getDatasetMeta(0);
+        if (!meta || meta.hidden) return;
+        meta.data.forEach((pt, i) => {
+          const val = Number(data.datasets[0].data[i]);
+          if (isNaN(val)) return;
+          drawPill(ctx, val + '%', pt.x, Math.max(14, pt.y - 16), '#ede9fe', '#5b21b6', '#c4b5fd');
+        });
+      }
+    };
+
+    document.getElementById('search-input').addEventListener('input', filterData);
+    document.getElementById('class-filter').addEventListener('change', filterData);
+    document.getElementById('status-filter').addEventListener('change', filterData);
+    document.getElementById('sort-filter').addEventListener('change', filterData);
+
+    function onDateChange() {
+      selectedDateIso = document.getElementById('date-select').value;
+      fetchData(false);
+    }
+
+    function fetchData(isSilent = false) {
+      if (!isSilent) {
+        document.getElementById('loading-spinner').classList.remove('hidden');
+        document.getElementById('student-table-container').classList.add('hidden');
+      }
+      google.script.run
+        .withSuccessHandler(handleDataSuccess)
+        .withFailureHandler(err => {
+          document.getElementById('loading-spinner').classList.add('hidden');
+          if (!isSilent) showToast('เกิดข้อผิดพลาด: ' + err.message, false);
+        })
+        .getDashboardData(selectedDateIso || '');
+    }
+
+    function handleDataSuccess(data) {
+      if (!data || data.error) {
+        showToast((data && data.error) || 'ไม่พบข้อมูล', false);
+        return;
+      }
+
+      currentDashData = data;
+      globalStudentData = data.students || [];
+      selectedDateIso = data.dateIso;
+
+      document.getElementById('header-school-name').innerText = data.schoolName;
+      document.getElementById('sb-school-name').innerText = data.schoolName;
+      const ps = document.getElementById('portal-school-name');
+      if (ps) ps.innerText = data.schoolName;
+
+      document.getElementById('current-date').innerHTML =
+        `<span class="w-2 h-2 rounded-full ${data.dateIso === data.todayIso ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}"></span> ` +
+        escapeHtml(data.thaiDate) + (data.dateIso === data.todayIso ? ' (ข้อมูลสดวันนี้)' : ' (ข้อมูลย้อนหลัง)');
+
+      const dateSel = document.getElementById('date-select');
+      if (Array.isArray(data.availableDates)) {
+        dateSel.innerHTML = data.availableDates.map(iso =>
+          `<option value="${escapeHtml(iso)}" ${iso === data.dateIso ? 'selected' : ''}>` +
+          (iso === data.todayIso ? '📅 วันนี้ (' + iso + ')' : '📆 ' + iso) + `</option>`
+        ).join('');
+      }
+
+      document.getElementById('stat-total').innerText = Number(data.total).toLocaleString('th-TH');
+      document.getElementById('stat-scanned').innerText = Number(data.scanned).toLocaleString('th-TH');
+      document.getElementById('stat-pending').innerText = Number(data.pending).toLocaleString('th-TH');
+      document.getElementById('stat-streak').innerText = Number(data.streakDays) + ' วัน';
+      document.getElementById('stat-perfect-streak').innerText = 'ครบ 100% ต่อเนื่อง: ' + Number(data.perfectStreak) + ' วัน';
+      document.getElementById('stat-peak').innerText = data.peakTime;
+      document.getElementById('stat-peak-count').innerText = data.peakCount > 0 ? ('สูงสุด ' + data.peakCount + ' คนในช่วง 15 นาที') : 'ยังไม่มีการสแกนวันนี้';
+
+      document.getElementById('cutoff-note').innerText =
+        'มาเช้า: ก่อน ' + data.earlyCutoff + ' น. • ปกติ: ' + data.earlyCutoff + '-' + data.lateCutoff + ' น. • สาย: หลัง ' + data.lateCutoff + ' น.';
+
+      const pct = Number(data.percentage) || 0;
+      document.getElementById('overall-percentage').innerText = pct + '%';
+      setTimeout(() => {
+        document.getElementById('overall-progress').style.width = pct + '%';
+        document.getElementById('mascot-bus').style.left = Math.min(97, Math.max(2, pct)) + '%';
+      }, 150);
+
+      if (pct === 100 && data.total > 0) {
+        document.getElementById('badge-100').classList.remove('hidden');
+        if (!hasCelebrated && typeof confetti === 'function') {
+          confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+          hasCelebrated = true;
+        }
+      } else {
+        document.getElementById('badge-100').classList.add('hidden');
+        hasCelebrated = false;
+      }
+
+      const classSelect = document.getElementById('class-filter');
+      const prevClass = classSelect.value;
+      classSelect.innerHTML = '<option value="all">🏫 ทุกชั้นเรียน</option>' +
+        data.classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      if (data.classes.includes(prevClass)) classSelect.value = prevClass;
+
+      renderCharts(data);
+
+      document.getElementById('loading-spinner').classList.add('hidden');
+      document.getElementById('student-table-container').classList.remove('hidden');
+      filterData();
+    }
+
+    function renderCharts(data) {
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#cbd5e1' : '#334155';
+      const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+
+      // 1. Annotated Class Bar Chart
+      const classNames = data.classes || [];
+      const scannedCounts = classNames.map(cls => data.students.filter(s => s.class === cls && s.status === 'scanned').length);
+      const pendingCounts = classNames.map(cls => data.students.filter(s => s.class === cls && s.status === 'pending').length);
+
+      if (classChartInstance) classChartInstance.destroy();
+      classChartInstance = new Chart(document.getElementById('classChart').getContext('2d'), {
+        type: 'bar',
+        plugins: [barAnnotatedPlugin],
+        data: {
+          labels: classNames,
+          datasets: [
+            { label: 'สแกนแล้ว', data: scannedCounts, backgroundColor: '#10b981', borderRadius: 8 },
+            { label: 'ยังไม่สแกน', data: pendingCounts, backgroundColor: '#f43f5e', borderRadius: 8 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 28 } },
+          plugins: {
+            legend: { position: 'bottom', labels: { font: { family: 'Prompt', size: 11 }, color: textColor } }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: textColor, font: { family: 'Sarabun', weight: '600' } } },
+            y: { beginAtZero: true, grace: '15%', grid: { color: gridColor }, ticks: { color: textColor, precision: 0 } }
+          }
+        }
+      });
+
+      // 2. Annotated Arrival Time Donut Chart
+      if (timeChartInstance) timeChartInstance.destroy();
+      const totalTiming = (data.early || 0) + (data.normal || 0) + (data.late || 0);
+      timeChartInstance = new Chart(document.getElementById('timeChart').getContext('2d'), {
+        type: 'doughnut',
+        plugins: [donutAnnotatedPlugin],
+        data: {
+          labels: [
+            `มาเช้า (< ${data.earlyCutoff})`,
+            `ปกติ (${data.earlyCutoff}-${data.lateCutoff})`,
+            `สาย (> ${data.lateCutoff})`
+          ],
+          datasets: [{
+            data: totalTiming > 0 ? [data.early, data.normal, data.late] : [1],
+            backgroundColor: totalTiming > 0 ? ['#3b82f6', '#10b981', '#f59e0b'] : [isDark ? '#334155' : '#e2e8f0'],
+            borderWidth: 3,
+            borderColor: isDark ? '#0f172a' : '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '56%',
+          plugins: {
+            legend: { position: 'bottom', labels: { font: { family: 'Prompt', size: 11 }, color: textColor } },
+            tooltip: { enabled: totalTiming > 0 }
+          }
+        }
+      });
+      timeChartInstance.$hasRealTimingData = totalTiming > 0;
+      timeChartInstance.update();
+
+      // 3. Annotated 14-Day Trend Chart
+      const trend = data.trend || [];
+      if (trendChartInstance) trendChartInstance.destroy();
+      trendChartInstance = new Chart(document.getElementById('trendChart').getContext('2d'), {
+        type: 'line',
+        plugins: [lineAnnotatedPlugin],
+        data: {
+          labels: trend.map(t => t.label),
+          datasets: [{
+            label: 'ร้อยละการสวมหมวกนิรภัย (%)',
+            data: trend.map(t => t.percentage),
+            borderColor: '#7c3aed',
+            backgroundColor: 'rgba(124, 58, 237, 0.14)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 5,
+            pointBackgroundColor: '#7c3aed',
+            pointBorderColor: '#ffffff',
+            pointBorderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 24, right: 16 } },
+          plugins: {
+            legend: { position: 'bottom', labels: { font: { family: 'Prompt', size: 11 }, color: textColor } }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: textColor, font: { family: 'Sarabun' } } },
+            y: { beginAtZero: true, max: 110, grid: { color: gridColor }, ticks: { color: textColor, callback: v => v <= 100 ? v + '%' : '' } }
+          }
+        }
+      });
+    }
+
+    function filterData() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const cls = document.getElementById('class-filter').value;
+      const st = document.getElementById('status-filter').value;
+      const sort = document.getElementById('sort-filter').value;
+
+      let filtered = globalStudentData.filter(s => {
+        const matchQ = !q || String(s.name).toLowerCase().includes(q) || String(s.id).toLowerCase().includes(q);
+        const matchCls = cls === 'all' || s.class === cls;
+        let matchSt = true;
+        if (st === 'scanned' || st === 'pending') matchSt = s.status === st;
+        else if (st === 'early' || st === 'normal' || st === 'late') matchSt = s.timeGroup === st;
+        return matchQ && matchCls && matchSt;
+      });
+
+      filtered.sort((a, b) => {
+        if (sort === 'name') return String(a.name).localeCompare(String(b.name), 'th');
+        if (sort === 'id') return String(a.id).localeCompare(String(b.id));
+        if (sort === 'time') {
+          if (a.time === '-') return 1;
+          if (b.time === '-') return -1;
+          return b.time.localeCompare(a.time);
+        }
+        if (a.status === 'pending' && b.status === 'scanned') return -1;
+        if (a.status === 'scanned' && b.status === 'pending') return 1;
+        return String(a.class).localeCompare(String(b.class), 'th');
+      });
+
+      renderTable(filtered);
+    }
+
+    function renderTable(list) {
+      const tbody = document.getElementById('student-list');
+      const empty = document.getElementById('empty-state');
+      document.getElementById('filtered-count').innerText = `แสดง ${list.length.toLocaleString('th-TH')} / ${globalStudentData.length.toLocaleString('th-TH')} รายการ`;
+
+      if (list.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      tbody.innerHTML = list.map(s => {
+        let statusBadge = '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-heading font-semibold bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">❌ ยังไม่สแกน</span>';
+        if (s.status === 'scanned') {
+          if (s.timeGroup === 'early') statusBadge = '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-heading font-semibold bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">💙 มาเช้า</span>';
+          else if (s.timeGroup === 'late') statusBadge = '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-heading font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">🧡 มาสาย</span>';
+          else statusBadge = '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-heading font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">✅ ปกติ</span>';
+        }
+
+        return `
+          <tr class="hover:brightness-95 transition">
+            <td class="py-2.5 px-3 text-center font-heading font-semibold bg-blue-50/50 dark:bg-blue-950/20 whitespace-nowrap">${escapeHtml(s.id)}</td>
+            <td class="py-2.5 px-3 font-semibold bg-pink-50/50 dark:bg-pink-950/20">${escapeHtml(s.name)}</td>
+            <td class="py-2.5 px-3 text-center bg-emerald-50/50 dark:bg-emerald-950/20 whitespace-nowrap">${escapeHtml(s.class)}</td>
+            <td class="py-2.5 px-3 text-center bg-amber-50/50 dark:bg-amber-950/20 whitespace-nowrap">${statusBadge}</td>
+            <td class="py-2.5 px-3 text-center font-heading font-semibold bg-purple-50/50 dark:bg-purple-950/20 whitespace-nowrap">${escapeHtml(s.time)}</td>
+            <td class="py-2.5 px-3 text-xs text-slate-600 dark:text-slate-300 bg-cyan-50/50 dark:bg-cyan-950/20">${escapeHtml(s.scanner || '-')}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function sendTelegram() {
+      const btn = document.getElementById('btn-telegram');
+      btn.disabled = true;
+      btn.innerText = '⏳ กำลังส่ง...';
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          btn.innerText = '📤 ส่ง Telegram';
+          showToast(res.success ? res.message : res.error, res.success);
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.innerText = '📤 ส่ง Telegram';
+          showToast('เกิดข้อผิดพลาด: ' + err.message, false);
+        })
+        .sendTelegramSummary(selectedDateIso || '');
+    }
+
+    function exportToCSV() {
+      if (!globalStudentData.length) {
+        showToast('ไม่มีข้อมูลสำหรับดาวน์โหลด', false);
+        return;
+      }
+      const header = ['รหัสนักเรียน', 'ชื่อ-นามสกุล', 'ชั้นเรียน', 'สถานะ', 'กลุ่มเวลา', 'เวลาสแกน', 'ผู้บันทึก'].map(csvCell).join(',');
+      const groupTh = { early: 'มาเช้า', normal: 'ปกติ', late: 'มาสาย', pending: '-' };
+      const rows = globalStudentData.map(s => [
+        s.id,
+        s.name,
+        s.class,
+        s.status === 'scanned' ? 'สแกนแล้ว' : 'ยังไม่สแกน',
+        groupTh[s.timeGroup] || '-',
+        s.time,
+        s.scanner || '-'
+      ].map(csvCell).join(','));
+      const csv = '\uFEFF' + header + '\n' + rows.join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `รายงานหมวกนิรภัย_${selectedDateIso || 'today'}.csv`;
+      link.click();
+    }
+
+    function printDailyReport() {
+      if (!currentDashData) {
+        showToast('ยังไม่มีข้อมูลสำหรับพิมพ์รายงาน', false);
+        return;
+      }
+      document.getElementById('print-school').innerText = currentDashData.schoolName;
+      document.getElementById('print-date').innerText = currentDashData.thaiDate;
+      document.getElementById('print-total').innerText = currentDashData.total;
+      document.getElementById('print-scanned').innerText = currentDashData.scanned;
+      document.getElementById('print-pending').innerText = currentDashData.pending;
+      document.getElementById('print-percent').innerText = currentDashData.percentage + '%';
+      document.getElementById('print-timing').innerText = `${currentDashData.early} / ${currentDashData.normal} / ${currentDashData.late}`;
+      document.getElementById('print-peak').innerText = currentDashData.peakTime;
+
+      const sorted = [...globalStudentData].sort((a, b) => {
+        if (a.status === 'pending' && b.status === 'scanned') return -1;
+        if (a.status === 'scanned' && b.status === 'pending') return 1;
+        return String(a.class).localeCompare(String(b.class), 'th') || String(a.id).localeCompare(String(b.id));
+      });
+
+      document.getElementById('print-table-body').innerHTML = sorted.map((s, idx) => `
+        <tr>
+          <td class="border border-black p-1 text-center">${idx + 1}</td>
+          <td class="border border-black p-1 text-center">${escapeHtml(s.id)}</td>
+          <td class="border border-black p-1">${escapeHtml(s.name)}</td>
+          <td class="border border-black p-1 text-center">${escapeHtml(s.class)}</td>
+          <td class="border border-black p-1 text-center">${s.status === 'scanned' ? 'สแกนแล้ว' : 'ยังไม่สแกน'}</td>
+          <td class="border border-black p-1 text-center">${escapeHtml(s.time)}</td>
+          <td class="border border-black p-1">${escapeHtml(s.scanner || '-')}</td>
+        </tr>
+      `).join('');
+
+      window.print();
+    }
+
+    window.addEventListener('load', () => {
+      syncThemeUI();
+      fetchData(false);
+      setInterval(() => {
+        if (currentDashData && selectedDateIso === currentDashData.todayIso) {
+          fetchData(true);
+        }
+      }, 120000);
+    });
+  </script>
+</body>
+</html>
