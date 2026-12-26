@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>สแกนหมวกนิรภัยนักเรียน</title>
+  <title>ระบบสแกนหมวกนิรภัยนักเรียน v3.0</title>
   <script>
     (function(){
       const t = localStorage.getItem('helmet_ui_theme') || 'civic-navy';
@@ -15,6 +15,8 @@
   </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script>
@@ -32,8 +34,10 @@
   </script>
   <style>
     body { font-family: 'Sarabun', sans-serif; -webkit-tap-highlight-color: transparent; }
-    h1, h2, h3, h4, button, .font-heading { font-family: 'Prompt', sans-serif; }
+    h1, h2, h3, h4, button, th, .font-heading { font-family: 'Prompt', sans-serif; }
     .rainbow-bar { background: linear-gradient(90deg, #3b82f6, #ec4899, #10b981, #f59e0b, #8b5cf6); }
+    .progress-fill { transition: width 0.8s ease-out; }
+    .mascot-icon { transition: left 0.8s ease-out; }
     #inline-reader video { width: 100% !important; border-radius: 1rem; object-fit: cover; }
     #inline-reader { border: none !important; overflow: hidden; border-radius: 1rem; }
     #inline-reader__scan_region img { display: none !important; }
@@ -43,9 +47,7 @@
     /* ===== 4-Theme Layout System (Thai Civic & EdTech Vibrant) ===== */
     .app-sidebar { width: 260px; transition: transform 0.25s ease; }
     .portal-banner { display: none; }
-    .sidebar-shell { display: flex; }
 
-    /* Theme A: Civic Navy */
     html[data-theme="civic-navy"] .app-sidebar { background: linear-gradient(180deg, #0F172A 0%, #13203C 100%); color: #e2e8f0; }
     html[data-theme="civic-navy"] .sb-brand { border-bottom: 1px solid rgba(255,255,255,0.08); }
     html[data-theme="civic-navy"] .sb-link { color: #cbd5e1; }
@@ -53,7 +55,6 @@
     html[data-theme="civic-navy"] .sb-link.active { background: linear-gradient(90deg, #0ea5e9, #22d3ee); color: #fff; box-shadow: 0 8px 20px -4px rgba(14,165,233,0.45); font-weight: 700; }
     html[data-theme="civic-navy"] .sb-profile { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); }
 
-    /* Theme B: Academic Deep Purple */
     html[data-theme="academic-purple"] .app-sidebar { background: linear-gradient(180deg, #3B0764 0%, #4C1D95 100%); color: #f3e8ff; }
     html[data-theme="academic-purple"] .sb-brand { border-bottom: 1px solid rgba(255,255,255,0.12); }
     html[data-theme="academic-purple"] .sb-link { color: #e9d5ff; }
@@ -61,7 +62,6 @@
     html[data-theme="academic-purple"] .sb-link.active { background: #ffffff; color: #4C1D95; font-weight: 700; border-radius: 1rem 0 0 1rem; margin-right: -1rem; padding-right: 1.5rem; box-shadow: 0 6px 16px rgba(0,0,0,0.18); }
     html[data-theme="academic-purple"] .sb-profile { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); }
 
-    /* Theme C: Vibrant Magenta Light */
     html[data-theme="magenta-light"] .app-sidebar { background: #ffffff; color: #334155; border-right: 1px solid #fce7f3; }
     html.dark[data-theme="magenta-light"] .app-sidebar { background: #0f172a; color: #e2e8f0; border-right-color: #1e293b; }
     html[data-theme="magenta-light"] .sb-brand { background: linear-gradient(135deg, #db2777, #f43f5e); color: #ffffff; }
@@ -75,7 +75,6 @@
     html[data-theme="magenta-light"] .sb-profile { background: #fdf2f8; border: 1px solid #fbcfe8; color: #831843; }
     html.dark[data-theme="magenta-light"] .sb-profile { background: #1e293b; border-color: #334155; color: #f8fafc; }
 
-    /* Theme D: Public Portal Banner & Pill Tabs */
     html[data-theme="public-portal"] .app-sidebar,
     html[data-theme="public-portal"] .top-sidebar-header,
     html[data-theme="public-portal"] #sidebar-backdrop { display: none !important; }
@@ -83,12 +82,56 @@
     html[data-theme="public-portal"] .main-column { padding-left: 0 !important; }
 
     .theme-chip.active-chip { outline: 2px solid #38bdf8; outline-offset: 2px; transform: scale(1.06); }
+    .portal-tab.active-portal { box-shadow: 0 8px 20px -4px rgba(0,0,0,0.25); outline: 2px solid #fff; transform: translateY(-1px); }
+
+    /* QR Sticker Card */
+    .sticker-card {
+      break-inside: avoid;
+      page-break-inside: avoid;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #fff;
+      color: #0f172a;
+      border: 1.5px dashed #94a3b8;
+      border-radius: 12px;
+      text-align: center;
+    }
+    .qr-mount canvas, .qr-mount img { margin: 0 auto !important; display: block !important; }
+
+    /* Dual A4 Print Isolation (Official Report vs QR Stickers) */
+    #printable-report { display: none; }
+    @media print {
+      @page { size: A4 portrait; margin: 10mm; }
+      html, body { background: #fff !important; color: #000 !important; margin: 0 !important; padding: 0 !important; }
+      .no-print { display: none !important; }
+      body.print-report #app-shell { display: none !important; }
+      body.print-report #printable-report { display: block !important; width: 100% !important; background: #fff !important; color: #000 !important; }
+      body.print-report #printable-report table { page-break-inside: auto; }
+      body.print-report #printable-report tr { page-break-inside: avoid; }
+      body.print-report #printable-report thead { display: table-header-group; }
+
+      body.print-stickers #printable-report { display: none !important; }
+      body.print-stickers .app-sidebar,
+      body.print-stickers .top-sidebar-header,
+      body.print-stickers .portal-banner,
+      body.print-stickers footer,
+      body.print-stickers #view-scanner,
+      body.print-stickers #view-dashboard,
+      body.print-stickers #view-admin,
+      body.print-stickers #qr-controls-panel { display: none !important; }
+      body.print-stickers .main-column { padding-left: 0 !important; }
+      body.print-stickers #view-qrcode { display: block !important; }
+      body.print-stickers #print-wrapper { box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
+      body.print-stickers #sticker-grid { gap: 6px !important; }
+    }
   </style>
 </head>
 <body class="min-h-screen bg-[#F1F5F9] dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-300">
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 z-[90] hidden max-w-sm w-[92%]">
+  <div id="toast" class="no-print fixed top-6 left-1/2 -translate-x-1/2 z-[100] hidden max-w-sm w-[92%]">
     <div class="bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-sm font-heading border border-slate-700">
       <span id="toast-icon" class="text-lg">✅</span>
       <span id="toast-msg" class="flex-1">ข้อความ</span>
@@ -96,18 +139,18 @@
   </div>
 
   <!-- Mobile Sidebar Backdrop -->
-  <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 hidden lg:hidden"></div>
+  <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="no-print fixed inset-0 bg-slate-950/60 z-40 hidden lg:hidden"></div>
 
-  <div class="sidebar-shell min-h-screen flex">
+  <div id="app-shell" class="min-h-screen flex">
     <!-- Left Sidebar (Themes A, B, C) -->
-    <aside id="app-sidebar" class="app-sidebar fixed inset-y-0 left-0 z-50 flex flex-col justify-between shadow-xl -translate-x-full lg:translate-x-0">
+    <aside id="app-sidebar" class="no-print app-sidebar fixed inset-y-0 left-0 z-50 flex flex-col justify-between shadow-xl -translate-x-full lg:translate-x-0">
       <div>
         <div class="sb-brand p-5 flex items-center justify-between gap-2">
           <div class="flex items-center gap-3 min-w-0">
-            <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center text-2xl shadow-inner shrink-0">🪖</div>
+            <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center text-2xl shrink-0">🪖</div>
             <div class="min-w-0">
               <h1 class="text-sm font-bold leading-tight truncate">หมวกนิรภัย v3.0</h1>
-              <p id="sb-school-name" class="sb-brand-sub text-[11px] opacity-75 truncate"><?= schoolName ?></p>
+              <p class="school-name-text sb-brand-sub text-[11px] opacity-75 truncate">ระบบโรงเรียนอนุบาลปลอดภัย</p>
             </div>
           </div>
           <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg bg-white/10 text-xs">✕</button>
@@ -115,30 +158,30 @@
 
         <nav class="p-4 space-y-1.5">
           <p class="px-3 text-[10px] font-heading uppercase tracking-wider opacity-55 mb-2">เมนูหลัก</p>
-          <a href="<?= appUrl ? appUrl + '?page=scanner' : '#' ?>" target="_top"
-             class="sb-link active flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-heading transition">
+          <button onclick="navigateView('scanner')" data-nav="scanner"
+                  class="sb-link active w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-heading transition">
             <span class="sb-icon w-8 h-8 rounded-lg flex items-center justify-center text-base">📷</span>
             <span>สแกนหมวกนิรภัย</span>
-          </a>
-          <a href="<?= appUrl ? appUrl + '?page=dashboard' : '#' ?>" target="_top"
-             class="sb-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-heading transition">
+          </button>
+          <button onclick="navigateView('dashboard')" data-nav="dashboard"
+                  class="sb-link w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-heading transition">
             <span class="sb-icon w-8 h-8 rounded-lg flex items-center justify-center text-base">📊</span>
             <span>Dashboard สถิติ</span>
-          </a>
-          <a href="<?= appUrl ? appUrl + '?page=qrcode' : '#' ?>" target="_top"
-             class="sb-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-heading transition">
+          </button>
+          <button onclick="navigateView('qrcode')" data-nav="qrcode"
+                  class="sb-link w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-heading transition">
             <span class="sb-icon w-8 h-8 rounded-lg flex items-center justify-center text-base">🖨️</span>
             <span>พิมพ์สติกเกอร์ QR</span>
-          </a>
-          <a href="<?= appUrl ? appUrl + '?page=admin' : '#' ?>" target="_top"
-             class="sb-link flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-heading transition">
+          </button>
+          <button onclick="navigateView('admin')" data-nav="admin"
+                  class="sb-link w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-heading transition">
             <span class="sb-icon w-8 h-8 rounded-lg flex items-center justify-center text-base">⚙️</span>
             <span>จัดการระบบ (Admin)</span>
-          </a>
+          </button>
         </nav>
       </div>
 
-      <!-- Bottom Theme Switcher & Profile -->
+      <!-- Bottom Theme Switcher & API Connection -->
       <div class="p-4 space-y-3">
         <div class="sb-profile rounded-2xl p-3 space-y-2">
           <div class="flex items-center justify-between">
@@ -155,13 +198,20 @@
           </div>
         </div>
 
-        <div class="sb-profile rounded-2xl p-3 flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-500 text-white flex items-center justify-center text-base shrink-0">👩‍🏫</div>
-          <div class="min-w-0 flex-1">
-            <p class="text-[10px] opacity-70 font-heading">จุดสแกนปัจจุบัน</p>
-            <p id="sb-teacher-display" class="text-xs font-heading font-bold truncate">ครูเวรประจำวัน</p>
+        <button onclick="openApiModal()" class="sb-profile w-full rounded-2xl p-2.5 flex items-center justify-between gap-2 text-left hover:opacity-90 transition">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="api-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+            <div class="min-w-0">
+              <p class="text-[10px] opacity-70 font-heading">เชื่อมต่อ Google Sheets</p>
+              <p id="api-mode-label" class="text-[11px] font-heading font-bold truncate">กำลังตรวจสอบ...</p>
+            </div>
           </div>
-        </div>
+          <span class="text-xs opacity-75">🔗</span>
+        </button>
+
+        <button id="sb-logout-btn" onclick="logoutAdmin()" class="hidden w-full py-2.5 rounded-xl bg-[#E11D48] hover:bg-rose-700 text-white text-xs font-heading font-bold shadow-md transition">
+          🚪 ออกจากระบบผู้ดูแล
+        </button>
       </div>
     </aside>
 
@@ -169,37 +219,38 @@
     <div class="main-column flex-1 flex flex-col min-w-0 lg:pl-[260px]">
 
       <!-- Top Header (Themes A, B, C) -->
-      <header class="top-sidebar-header bg-white/95 dark:bg-slate-900/95 backdrop-blur-md sticky top-0 z-30 shadow-sm">
+      <header class="no-print top-sidebar-header bg-white/95 dark:bg-slate-900/95 backdrop-blur-md sticky top-0 z-30 shadow-sm">
         <div class="px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
             <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-lg">☰</button>
             <div class="min-w-0">
-              <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">📷 ระบบสแกนหมวกนิรภัยนักเรียน</h2>
+              <h2 id="top-view-title" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate">📷 สแกน QR Code หมวกนิรภัย</h2>
               <p class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 truncate">
                 <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+                <span class="school-name-text">ระบบโรงเรียนอนุบาลปลอดภัย</span>
+                <span>•</span>
                 <span id="header-date-top">กำลังโหลดวันที่...</span>
               </p>
             </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <button onclick="toggleSound()" id="btn-sound" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-heading font-semibold hover:bg-slate-200 transition">🔊 เสียง</button>
-            <button onclick="toggleDarkMode()" class="p-2 rounded-xl bg-amber-100 dark:bg-slate-800 text-amber-600 dark:text-amber-300 text-sm" title="สลับโหมดมืด">
-              <span class="dark-icon-el">🌙</span>
-            </button>
+            <button onclick="openApiModal()" class="p-2 rounded-xl bg-sky-100 dark:bg-slate-800 text-sky-700 dark:text-sky-300 text-sm" title="ตั้งค่าลิงก์ Google Sheets API">🔗</button>
+            <button onclick="toggleDarkMode()" class="p-2 rounded-xl bg-amber-100 dark:bg-slate-800 text-amber-600 dark:text-amber-300 text-sm" title="สลับโหมดมืด"><span class="dark-icon-el">🌙</span></button>
           </div>
         </div>
         <div class="h-1 w-full rainbow-bar"></div>
       </header>
 
       <!-- Theme D: Public Portal Hero Banner & Pill Tabs -->
-      <section class="portal-banner">
+      <section class="no-print portal-banner">
         <div class="bg-gradient-to-r from-[#0F172A] via-[#1E3A8A] to-[#D97706] text-white px-4 sm:px-6 pt-5 pb-8 shadow-lg">
-          <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
             <div class="flex items-center gap-3 text-center sm:text-left">
-              <div class="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center text-3xl shadow-inner">🪖</div>
+              <div class="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center text-3xl">🪖</div>
               <div>
                 <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">ระบบสแกนหมวกนิรภัยนักเรียน v3.0</h1>
-                <p class="text-xs sm:text-sm text-blue-100"><span id="portal-school-name"><?= schoolName ?></span> • <span id="portal-date-top">กำลังโหลด...</span></p>
+                <p class="text-xs sm:text-sm text-blue-100"><span class="school-name-text">ระบบโรงเรียนอนุบาลปลอดภัย</span> • <span id="portal-date-top">กำลังโหลด...</span></p>
               </div>
             </div>
             <div class="flex items-center gap-1.5 bg-black/20 p-1.5 rounded-xl backdrop-blur-sm">
@@ -207,21 +258,31 @@
               <button onclick="setTheme('academic-purple')" data-set-theme="academic-purple" class="theme-chip px-2.5 py-1 rounded-lg text-[11px] font-heading font-bold bg-[#4C1D95] text-purple-100">B</button>
               <button onclick="setTheme('magenta-light')" data-set-theme="magenta-light" class="theme-chip px-2.5 py-1 rounded-lg text-[11px] font-heading font-bold bg-[#EC4899] text-white">C</button>
               <button onclick="setTheme('public-portal')" data-set-theme="public-portal" class="theme-chip px-2.5 py-1 rounded-lg text-[11px] font-heading font-bold bg-amber-500 text-white">D</button>
-              <button onclick="toggleSound()" class="px-2 py-1 rounded-lg bg-white/15 text-xs" id="btn-sound-portal">🔊</button>
+              <button onclick="toggleSound()" id="btn-sound-portal" class="px-2 py-1 rounded-lg bg-white/15 text-xs">🔊</button>
+              <button onclick="openApiModal()" class="px-2 py-1 rounded-lg bg-white/15 text-xs" title="ตั้งค่าลิงก์ API">🔗</button>
               <button onclick="toggleDarkMode()" class="px-2 py-1 rounded-lg bg-white/15 text-xs"><span class="dark-icon-el">🌙</span></button>
             </div>
           </div>
         </div>
-        <div class="max-w-5xl mx-auto px-4 -mt-5 mb-2 flex flex-wrap justify-center gap-2">
-          <a href="<?= appUrl ? appUrl + '?page=scanner' : '#' ?>" target="_top" class="px-5 py-2.5 rounded-full text-xs font-heading font-bold bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-lg ring-2 ring-white">📷 สแกนหมวก</a>
-          <a href="<?= appUrl ? appUrl + '?page=dashboard' : '#' ?>" target="_top" class="px-5 py-2.5 rounded-full text-xs font-heading font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md transition">📊 Dashboard สถิติ</a>
-          <a href="<?= appUrl ? appUrl + '?page=qrcode' : '#' ?>" target="_top" class="px-5 py-2.5 rounded-full text-xs font-heading font-bold bg-pink-600 hover:bg-pink-700 text-white shadow-md transition">🖨️ พิมพ์สติกเกอร์ QR</a>
-          <a href="<?= appUrl ? appUrl + '?page=admin' : '#' ?>" target="_top" class="px-5 py-2.5 rounded-full text-xs font-heading font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-md transition">⚙️ จัดการระบบ</a>
+        <div class="max-w-6xl mx-auto px-4 -mt-5 mb-2 flex flex-wrap justify-center gap-2">
+          <button onclick="navigateView('scanner')" data-portal-nav="scanner" class="portal-tab active-portal px-5 py-2.5 rounded-full text-xs font-heading font-bold bg-gradient-to-r from-sky-500 to-blue-600 text-white transition">📷 สแกนหมวก</button>
+          <button onclick="navigateView('dashboard')" data-portal-nav="dashboard" class="portal-tab px-5 py-2.5 rounded-full text-xs font-heading font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">📊 Dashboard สถิติ</button>
+          <button onclick="navigateView('qrcode')" data-portal-nav="qrcode" class="portal-tab px-5 py-2.5 rounded-full text-xs font-heading font-bold bg-pink-600 hover:bg-pink-700 text-white transition">🖨️ พิมพ์สติกเกอร์ QR</button>
+          <button onclick="navigateView('admin')" data-portal-nav="admin" class="portal-tab px-5 py-2.5 rounded-full text-xs font-heading font-bold bg-amber-500 hover:bg-amber-600 text-white transition">⚙️ จัดการระบบ</button>
         </div>
       </section>
 
-      <!-- Main Workspace -->
-      <main class="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-5">
+      <!-- API Warning Banner (shown only if GitHub Pages URL is not configured yet) -->
+      <div id="api-setup-banner" class="no-print hidden mx-4 sm:mx-6 mt-4 p-4 rounded-2xl bg-amber-50 dark:bg-amber-900/30 border-l-4 border-amber-500 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div class="text-xs text-amber-900 dark:text-amber-200">
+          <p class="font-heading font-bold text-sm">🔗 ยังไม่ได้กำหนดลิงก์ Google Apps Script API</p>
+          <p class="mt-0.5">กรุณากดปุ่มด้านขวาเพื่อวางลิงก์ Web App URL (<code>https://script.google.com/macros/s/.../exec</code>) หรือแก้ไขค่า <code>DEFAULT_GAS_API_URL</code> ในไฟล์ <code>index.html</code></p>
+        </div>
+        <button onclick="openApiModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-heading font-bold shrink-0">ตั้งค่าลิงก์ API</button>
+      </div>
+
+      <!-- ================= VIEW 1: QR CODE SCANNER (หน้าแรก) ================= -->
+      <main id="view-scanner" class="app-view flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-5">
 
         <!-- Gradient KPI Row -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
@@ -249,32 +310,18 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
-          <!-- Left / Primary Scanner Column -->
+          <!-- Left: Scanner Card -->
           <div class="lg:col-span-3 space-y-4">
-
-            <!-- Scanner Identity & Gate Mode Card -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-sky-500 p-4">
-              <div class="flex flex-col sm:flex-row gap-3 sm:items-end">
-                <div class="flex-1">
-                  <label for="scanner-name" class="block text-xs font-heading font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                    👩‍🏫 ชื่อครูเวร / จุดสแกน (บันทึกอัตโนมัติ)
-                  </label>
-                  <input id="scanner-name" type="text" placeholder="เช่น ครูสมใจ (ประตูหน้า)"
-                         class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:ring-2 focus:ring-sky-400 outline-none">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-sky-500 p-5">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div>
+                  <h2 class="text-lg font-bold text-slate-900 dark:text-white">สแกน QR Code หมวกนิรภัย</h2>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">เปิดกล้องสแกนได้ทันที ถ่ายรูป หรือพิมพ์/ยิงรหัสนักเรียน</p>
                 </div>
-                <label class="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-sky-50 dark:bg-sky-900/30 border border-sky-200 dark:border-sky-800 cursor-pointer select-none whitespace-nowrap">
+                <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-sky-50 dark:bg-sky-900/30 border border-sky-200 dark:border-sky-800 cursor-pointer select-none whitespace-nowrap self-start sm:self-auto">
                   <input type="checkbox" id="continuous-mode" class="w-4 h-4 accent-sky-600 rounded">
-                  <span class="text-xs font-heading font-semibold text-sky-800 dark:text-sky-200">⚡ โหมดสแกนต่อเนื่อง</span>
+                  <span class="text-xs font-heading font-semibold text-sky-800 dark:text-sky-200">⚡ สแกนต่อเนื่อง</span>
                 </label>
-              </div>
-              <p id="thai-date-label" class="text-xs text-slate-400 mt-2">กำลังโหลดวันที่...</p>
-            </div>
-
-            <!-- Main Scanner Control Card -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-l-4 border-blue-600 p-5">
-              <div class="text-center mb-4">
-                <h2 class="text-lg font-bold text-slate-900 dark:text-white">สแกน QR Code หมวกนิรภัย</h2>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">เลือกใช้กล้องในหน้าเว็บ, ถ่ายภาพ QR, หน้าต่างแยก หรือยิงบาร์โค้ด/พิมพ์รหัส</p>
               </div>
 
               <!-- Inline Camera Container -->
@@ -292,9 +339,9 @@
                 </div>
               </div>
 
-              <!-- Camera Action Buttons -->
+              <!-- Camera Buttons -->
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4">
-                <button onclick="startInlineCamera()" id="btn-inline-cam"
+                <button onclick="startInlineCamera()"
                         class="py-3 px-3 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-semibold text-xs sm:text-sm shadow-md shadow-blue-500/20 flex items-center justify-center gap-2 transition">
                   <span>📷</span> เปิดกล้องสแกนเลย
                 </button>
@@ -310,7 +357,7 @@
               <input type="file" id="qr-file-input" accept="image/*" capture="environment" class="hidden" onchange="handleFileScan(event)">
               <div id="file-reader-hidden" class="hidden"></div>
 
-              <!-- Manual / Barcode Scanner Input -->
+              <!-- Manual / Barcode Input -->
               <div class="border-t border-dashed border-slate-200 dark:border-slate-700 pt-4">
                 <label for="manual-id" class="block text-xs font-heading font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
                   ⌨️ พิมพ์รหัสนักเรียน หรือยิงเครื่องอ่าน QR/Barcode (กด Enter ได้ทันที)
@@ -353,23 +400,18 @@
                 </div>
               </div>
 
-              <button onclick="dismissResult()" id="btn-next-scan"
-                      class="mt-4 w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold transition">
+              <button onclick="dismissResult()" class="mt-4 w-full py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold transition">
                 สแกนคนต่อไป
               </button>
             </div>
           </div>
 
-          <!-- Right / Recent Scans Column -->
+          <!-- Right: Recent Scans -->
           <div class="lg:col-span-2 space-y-4">
             <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-emerald-500 p-4">
               <div class="flex items-center justify-between mb-3">
-                <h3 class="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
-                  <span>🕒</span> สแกนล่าสุดวันนี้
-                </h3>
-                <button onclick="loadMiniStats()" class="text-xs font-heading font-semibold text-sky-600 dark:text-sky-400 hover:underline">
-                  รีเฟรช
-                </button>
+                <h3 class="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-1.5"><span>🕒</span> สแกนล่าสุดวันนี้</h3>
+                <button onclick="loadMiniStats()" class="text-xs font-heading font-semibold text-sky-600 dark:text-sky-400 hover:underline">รีเฟรช</button>
               </div>
               <div id="recent-list" class="space-y-2 max-h-[420px] overflow-y-auto">
                 <p class="text-xs text-slate-400 text-center py-8">กำลังโหลดข้อมูลล่าสุด...</p>
@@ -377,33 +419,695 @@
             </div>
 
             <div class="bg-amber-50 dark:bg-amber-900/20 border-l-4 border-amber-500 rounded-2xl p-4 text-xs text-amber-900 dark:text-amber-200 space-y-1.5">
-              <p class="font-heading font-bold">💡 คำแนะนำการใช้งานหน้าประตูโรงเรียน</p>
-              <p>• หากเปิดบนมือถือในแอป LINE แล้วกล้องเปิดไม่ได้ ให้กดเมนูจุด 3 จุด → <b>"เปิดในเบราว์เซอร์เริ่มต้น"</b> หรือใช้ปุ่ม <b>"ถ่ายภาพ/เลือกรูป"</b></p>
-              <p>• เปิดสวิตช์ <b>"โหมดสแกนต่อเนื่อง"</b> เพื่อสแกนนักเรียนหลายคนติดกันได้โดยไม่ต้องปิดกล้อง</p>
+              <p class="font-heading font-bold">💡 ทิปการใช้งานรวดเร็ว</p>
+              <p>• เปิด <b>"⚡ สแกนต่อเนื่อง"</b> เพื่อยิง QR หมวกนักเรียนหลายคนติดกันได้โดยไม่ต้องปิดกล้อง</p>
+              <p>• หากเปิดผ่าน LINE แล้วกล้องไม่ขึ้น ให้กดจุด 3 จุด → <b>"เปิดในเบราว์เซอร์เริ่มต้น"</b> หรือกด <b>"ถ่ายภาพ/เลือกรูป"</b></p>
             </div>
           </div>
         </div>
       </main>
 
-      <footer class="text-center py-4 text-xs text-slate-400 dark:text-slate-500">
-        ระบบสแกนหมวกนิรภัยนักเรียน 2026 v3.0 • Thai Civic & EdTech Vibrant Design System
+      <!-- ================= VIEW 2: DASHBOARD ================= -->
+      <main id="view-dashboard" class="app-view hidden flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center flex-wrap gap-2">
+              <h2 class="text-xl font-bold text-slate-900 dark:text-white">สรุปสถิติประจำวัน</h2>
+              <span id="badge-100" class="hidden px-2.5 py-0.5 rounded-full text-xs font-heading font-bold bg-amber-100 text-amber-800 border border-amber-300">⭐ 100% Morning Star!</span>
+            </div>
+            <p id="current-date" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> กำลังโหลดข้อมูล...
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="date-select" onchange="onDateChange()" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-heading font-semibold px-3 py-2 rounded-xl outline-none focus:ring-2 focus:ring-sky-400">
+              <option value="">📅 วันนี้</option>
+            </select>
+            <button onclick="sendTelegram()" id="btn-telegram" class="px-3.5 py-2 rounded-xl bg-[#0088cc] hover:bg-[#0077b5] text-white text-xs font-semibold shadow-sm transition">📤 ส่ง Telegram</button>
+            <button onclick="exportToCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">📥 Export CSV</button>
+            <button onclick="printDailyReport()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm transition">🖨️ พิมพ์รายงาน A4</button>
+            <button onclick="fetchDashboard(false)" class="px-3 py-2 rounded-xl bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 text-xs font-semibold transition">🔄 รีเฟรช</button>
+          </div>
+        </div>
+
+        <!-- 5 Vibrant Gradient KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+          <div class="relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-lg">
+            <div class="absolute right-2 bottom-1 text-5xl opacity-20 select-none">👥</div>
+            <p class="text-xs text-blue-100 font-heading">นักเรียนทั้งหมด</p>
+            <p id="stat-total" class="text-3xl font-extrabold font-heading mt-1">-</p>
+          </div>
+          <div class="relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg">
+            <div class="absolute right-2 bottom-1 text-5xl opacity-20 select-none">✅</div>
+            <p class="text-xs text-emerald-100 font-heading">สแกนแล้ว</p>
+            <p id="stat-scanned" class="text-3xl font-extrabold font-heading mt-1">-</p>
+          </div>
+          <div class="relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-lg">
+            <div class="absolute right-2 bottom-1 text-5xl opacity-20 select-none">❌</div>
+            <p class="text-xs text-rose-100 font-heading">ยังไม่สแกน</p>
+            <p id="stat-pending" class="text-3xl font-extrabold font-heading mt-1">-</p>
+          </div>
+          <div class="relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-lg">
+            <div class="absolute right-2 bottom-1 text-5xl opacity-20 select-none">🔥</div>
+            <p class="text-xs text-amber-100 font-heading">สแกนต่อเนื่อง</p>
+            <p id="stat-streak" class="text-3xl font-extrabold font-heading mt-1">- วัน</p>
+            <p id="stat-perfect-streak" class="text-[10px] text-amber-100 mt-0.5">ครบ 100% ต่อเนื่อง: - วัน</p>
+          </div>
+          <div class="col-span-2 lg:col-span-1 relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-violet-600 to-purple-600 text-white shadow-lg">
+            <div class="absolute right-2 bottom-1 text-5xl opacity-20 select-none">⚡</div>
+            <p class="text-xs text-purple-100 font-heading">ช่วงเวลามามากสุด</p>
+            <p id="stat-peak" class="text-xl font-extrabold font-heading mt-2">-</p>
+            <p id="stat-peak-count" class="text-[10px] text-purple-100 mt-0.5">-</p>
+          </div>
+        </div>
+
+        <!-- Progress Bar with Bus Mascot -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-l-4 border-sky-500 p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-800 dark:text-white">ความสำเร็จภาพรวมโรงเรียน</h3>
+            <span id="overall-percentage" class="text-sm font-extrabold font-heading text-blue-600 dark:text-sky-400">0%</span>
+          </div>
+          <div class="w-full h-4 bg-slate-200 dark:bg-slate-800 rounded-full relative mt-4 overflow-visible">
+            <div id="overall-progress" class="progress-fill h-4 rounded-full bg-gradient-to-r from-blue-600 via-emerald-500 to-amber-500" style="width: 0%"></div>
+            <div id="mascot-bus" class="mascot-icon absolute -top-4 text-xl select-none" style="left: 2%; transform: translateX(-50%);">🚌</div>
+          </div>
+        </div>
+
+        <!-- Annotated Charts Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-blue-500 p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold">📊 สถิติการสแกนแยกตามชั้นเรียน</h3>
+              <span class="text-[11px] text-slate-400 font-heading">ป้ายจำนวน + ร้อยละบนแท่ง</span>
+            </div>
+            <div class="relative h-72 w-full"><canvas id="classChart"></canvas></div>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-pink-500 p-5">
+            <h3 class="text-sm font-bold mb-0.5">🕒 สัดส่วนช่วงเวลามาถึงโรงเรียน</h3>
+            <p id="cutoff-note" class="text-xs text-slate-400 mb-3">เกณฑ์ตั้งค่าจากชีต Settings</p>
+            <div class="relative h-64 w-full flex items-center justify-center"><canvas id="timeChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-purple-500 p-5">
+          <h3 class="text-sm font-bold mb-4">📈 แนวโน้มร้อยละการสวมหมวกนิรภัยย้อนหลัง (14 วันล่าสุด)</h3>
+          <div class="relative h-60 w-full"><canvas id="trendChart"></canvas></div>
+        </div>
+
+        <!-- Filters -->
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <input type="text" id="dash-search" placeholder="🔍 ค้นหารหัส หรือ ชื่อนักเรียน..." class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3.5 py-2.5 outline-none focus:ring-2 focus:ring-sky-400">
+          <select id="dash-class-filter" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-sky-400"><option value="all">🏫 ทุกชั้นเรียน</option></select>
+          <select id="dash-status-filter" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-sky-400">
+            <option value="all">🚦 ทุกสถานะ</option>
+            <option value="scanned">✅ สแกนแล้วทั้งหมด</option>
+            <option value="pending">❌ ยังไม่สแกน</option>
+            <option value="early">💙 มาเช้า</option>
+            <option value="normal">💚 ปกติ</option>
+            <option value="late">🧡 มาสาย</option>
+          </select>
+          <select id="dash-sort-filter" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-sky-400">
+            <option value="default">↕️ เรียงยังไม่สแกนก่อน</option>
+            <option value="name">ก-ฮ ชื่อนักเรียน</option>
+            <option value="id"># รหัสนักเรียน</option>
+            <option value="time">⏰ เวลาสแกนล่าสุด</option>
+          </select>
+        </div>
+
+        <div id="dash-loading" class="flex flex-col items-center justify-center py-14">
+          <div class="text-4xl animate-bounce mb-3">🪖</div>
+          <p class="text-sm text-slate-500 font-heading">กำลังโหลดข้อมูลสถิติ...</p>
+        </div>
+
+        <!-- Rainbow Header Table -->
+        <div id="dash-table-wrap" class="hidden bg-white dark:bg-slate-900 rounded-2xl shadow-sm overflow-hidden border border-slate-200/70 dark:border-slate-800">
+          <div class="overflow-x-auto max-h-[65vh]">
+            <table class="w-full text-xs sm:text-sm border-collapse">
+              <thead class="sticky top-0 z-10 text-white">
+                <tr>
+                  <th class="bg-blue-600 py-3 px-3 text-center whitespace-nowrap">รหัส</th>
+                  <th class="bg-pink-600 py-3 px-3 text-left whitespace-nowrap">ชื่อ - นามสกุล</th>
+                  <th class="bg-emerald-600 py-3 px-3 text-center whitespace-nowrap">ชั้นเรียน</th>
+                  <th class="bg-amber-500 py-3 px-3 text-center whitespace-nowrap">สถานะ</th>
+                  <th class="bg-purple-600 py-3 px-3 text-center whitespace-nowrap">เวลาสแกน</th>
+                  <th class="bg-cyan-600 py-3 px-3 text-left whitespace-nowrap">ช่องทาง</th>
+                </tr>
+              </thead>
+              <tbody id="dash-student-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+            </table>
+          </div>
+          <div id="dash-empty" class="hidden py-12 text-center text-slate-400 text-sm">🔍 ไม่พบข้อมูลนักเรียนตามเงื่อนไขที่กรอง</div>
+          <div class="px-4 py-2.5 text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex justify-between">
+            <span id="dash-filtered-count">แสดง 0 รายการ</span>
+            <span>ข้อมูลเรียลไทม์จาก Google Sheets</span>
+          </div>
+        </div>
+      </main>
+
+      <!-- ================= VIEW 3: QR CODE STICKERS ================= -->
+      <main id="view-qrcode" class="app-view hidden flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-5">
+        <section id="qr-controls-panel" class="no-print bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-pink-500 p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">ตั้งค่าและเลือกรายชื่อสำหรับพิมพ์สติกเกอร์ A4</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">QR Code ระดับความทนทานสูง (Error Correction Level H) ติดหมวกแล้วสแกนติดง่าย</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="qr-selected-badge" class="px-3 py-1.5 rounded-full bg-pink-100 text-pink-700 dark:bg-pink-900/40 dark:text-pink-300 text-xs font-heading font-bold">เลือกแล้ว 0 คน</span>
+              <button onclick="printStickers()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-600 to-rose-500 hover:from-pink-700 hover:to-rose-600 text-white text-xs sm:text-sm font-semibold shadow-md transition">🖨️ พิมพ์สติกเกอร์ A4</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <input type="text" id="qr-search" placeholder="🔍 ค้นหารหัส หรือชื่อ..." class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3.5 py-2.5 outline-none focus:ring-2 focus:ring-pink-400">
+            <select id="qr-class-filter" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-pink-400"><option value="all">🏫 ทุกชั้นเรียน</option></select>
+            <select id="qr-size-select" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-pink-400">
+              <option value="small">📐 ขนาดเล็ก (4 คอลัมน์ / หน้า A4)</option>
+              <option value="medium" selected>📐 ขนาดกลาง (3 คอลัมน์ / แนะนำ)</option>
+              <option value="large">📐 ขนาดใหญ่ (2 คอลัมน์ / ชัดเจนพิเศษ)</option>
+            </select>
+            <div class="flex gap-2">
+              <button onclick="qrSelectAllFiltered(true)" class="flex-1 py-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-xs font-semibold hover:bg-emerald-200 transition">✅ เลือกทั้งหมด</button>
+              <button onclick="qrSelectAllFiltered(false)" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold hover:bg-slate-200 transition">ล้างที่เลือก</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-slate-300">
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="qr-opt-school" checked class="accent-pink-600"> แสดงชื่อโรงเรียน</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="qr-opt-helmet" checked class="accent-pink-600"> แสดงไอคอนหมวก 🪖</label>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="qr-opt-code" checked class="accent-pink-600"> แสดงรหัสใต้ QR</label>
+          </div>
+
+          <div class="border border-slate-200 dark:border-slate-700 rounded-xl p-3 bg-slate-50/70 dark:bg-slate-800/40 max-h-52 overflow-y-auto">
+            <div id="qr-loading" class="text-center py-6 text-xs text-slate-400">กำลังโหลดรายชื่อนักเรียน...</div>
+            <div id="qr-picker-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2"></div>
+          </div>
+        </section>
+
+        <section id="print-wrapper" class="bg-white rounded-2xl shadow-md p-5 sm:p-6 mx-auto max-w-[210mm]">
+          <div id="qr-preview-empty" class="py-16 text-center text-slate-400 text-sm">📋 กรุณาเลือกรายชื่อนักเรียนอย่างน้อย 1 คน เพื่อสร้างตัวอย่างสติกเกอร์ QR Code</div>
+          <div id="sticker-grid" class="grid gap-3"></div>
+        </section>
+      </main>
+
+      <!-- ================= VIEW 4: ADMIN PANEL ================= -->
+      <main id="view-admin" class="app-view hidden flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6">
+        <!-- PIN Gate -->
+        <div id="pin-gate" class="max-w-sm mx-auto mt-10 bg-white dark:bg-slate-900 rounded-2xl shadow-lg border-t-4 border-amber-500 p-6 text-center space-y-4">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center text-3xl">🔐</div>
+          <div>
+            <h2 class="text-lg font-bold">ยืนยันตัวตนผู้ดูแลระบบ</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">กรอกรหัส PIN ผู้ดูแลระบบเพื่อจัดการรายชื่อนักเรียนและตั้งค่า</p>
+          </div>
+          <input type="password" id="pin-input" placeholder="••••" maxlength="16"
+                 class="w-full text-center tracking-[0.4em] text-xl font-heading font-bold py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-amber-400">
+          <button onclick="loginAdmin()" id="btn-login" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-semibold shadow-md transition">เข้าสู่ระบบผู้ดูแล</button>
+          <p class="text-[11px] text-slate-400">ค่าเริ่มต้นครั้งแรก: <b>1234</b> (แนะนำให้เปลี่ยนในแท็บตั้งค่า)</p>
+        </div>
+
+        <!-- Admin Workspace -->
+        <div id="admin-panel" class="hidden space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-lg">
+              <div class="absolute right-3 bottom-1 text-5xl opacity-20">👨‍🎓</div>
+              <p class="text-xs text-blue-100 font-heading">รายชื่อนักเรียน (Students)</p>
+              <p id="cnt-students" class="text-3xl font-extrabold font-heading mt-0.5">-</p>
+            </div>
+            <div class="relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg">
+              <div class="absolute right-3 bottom-1 text-5xl opacity-20">📝</div>
+              <p class="text-xs text-emerald-100 font-heading">ประวัติสแกนสะสม (ScanLog)</p>
+              <p id="cnt-logs" class="text-3xl font-extrabold font-heading mt-0.5">-</p>
+            </div>
+            <div class="relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-purple-600 to-violet-600 text-white shadow-lg">
+              <div class="absolute right-3 bottom-1 text-5xl opacity-20">📅</div>
+              <p class="text-xs text-purple-100 font-heading">สรุปรายวัน (DailySummary)</p>
+              <p id="cnt-summaries" class="text-3xl font-extrabold font-heading mt-0.5">-</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 p-2 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-800">
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="switchAdminTab('students')" id="tab-btn-students" class="tab-btn px-4 py-2 rounded-xl text-xs font-heading font-semibold transition">👨‍🎓 จัดการนักเรียน</button>
+              <button onclick="switchAdminTab('settings')" id="tab-btn-settings" class="tab-btn px-4 py-2 rounded-xl text-xs font-heading font-semibold transition">⚙️ ตั้งค่าระบบ & Telegram</button>
+              <button onclick="switchAdminTab('summary')" id="tab-btn-summary" class="tab-btn px-4 py-2 rounded-xl text-xs font-heading font-semibold transition">📅 ประวัติ DailySummary</button>
+              <button onclick="switchAdminTab('maintenance')" id="tab-btn-maintenance" class="tab-btn px-4 py-2 rounded-xl text-xs font-heading font-semibold transition">🧹 ดูแลข้อมูล</button>
+            </div>
+            <button onclick="logoutAdmin()" class="px-3 py-2 rounded-xl text-xs font-heading font-semibold bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-300 hover:bg-rose-100 transition">🚪 ออกจากระบบ</button>
+          </div>
+
+          <!-- Admin Tab 1: Students -->
+          <section id="tab-students" class="tab-pane space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-blue-500 p-4 flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center">
+              <div class="flex flex-1 gap-2">
+                <input type="text" id="stu-search" placeholder="🔍 ค้นหารหัส ชื่อ หรือชั้นเรียน..." class="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3.5 py-2.5 outline-none focus:ring-2 focus:ring-blue-400">
+                <select id="stu-class-filter" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-400"><option value="all">ทุกชั้น</option></select>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="openBulkModal()" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition whitespace-nowrap">📥 นำเข้าจำนวนมาก</button>
+                <button onclick="openStudentModal(null)" class="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition whitespace-nowrap">➕ เพิ่มนักเรียน</button>
+              </div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm overflow-hidden border border-slate-200/70 dark:border-slate-800">
+              <div class="overflow-x-auto max-h-[60vh]">
+                <table class="w-full text-xs sm:text-sm border-collapse">
+                  <thead class="sticky top-0 text-white">
+                    <tr>
+                      <th class="bg-blue-600 py-3 px-3 text-center">รหัส</th>
+                      <th class="bg-pink-600 py-3 px-3 text-left">ชื่อ - นามสกุล</th>
+                      <th class="bg-emerald-600 py-3 px-3 text-center">ชั้นเรียน</th>
+                      <th class="bg-purple-600 py-3 px-3 text-center">QR Data</th>
+                      <th class="bg-amber-500 py-3 px-3 text-center">จัดการ</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-stu-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- Admin Tab 2: Settings -->
+          <section id="tab-settings" class="tab-pane hidden space-y-5">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-amber-500 p-5 space-y-4">
+              <h3 class="text-base font-bold">⚙️ ข้อมูลโรงเรียน เกณฑ์เวลา และการเชื่อมต่อ Telegram</h3>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div class="md:col-span-2">
+                  <label class="block font-heading font-semibold mb-1">ชื่อโรงเรียน / หน่วยงาน</label>
+                  <input id="set-school" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-amber-400">
+                </div>
+                <div>
+                  <label class="block font-heading font-semibold mb-1">Telegram Bot Token (จาก @BotFather)</label>
+                  <div class="flex gap-2">
+                    <input id="set-token" type="password" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-amber-400">
+                    <button type="button" onclick="toggleTokenMask()" class="px-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">👁️</button>
+                  </div>
+                </div>
+                <div>
+                  <label class="block font-heading font-semibold mb-1">Telegram Chat ID (เช่น -100xxxxxxxxx)</label>
+                  <input id="set-chatid" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-amber-400">
+                </div>
+                <div>
+                  <label class="block font-heading font-semibold mb-1">เวลาแจ้งเตือน Telegram อัตโนมัติ (HH:mm)</label>
+                  <input id="set-notify" type="time" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-amber-400">
+                </div>
+                <div>
+                  <label class="block font-heading font-semibold mb-1">เวลาบันทึกสรุปประจำวันอัตโนมัติ (HH:mm)</label>
+                  <input id="set-summary" type="time" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-amber-400">
+                </div>
+                <div>
+                  <label class="block font-heading font-semibold mb-1">เกณฑ์มาเช้า (ก่อน HH:mm)</label>
+                  <input id="set-early" type="time" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-amber-400">
+                </div>
+                <div>
+                  <label class="block font-heading font-semibold mb-1">เกณฑ์มาสาย (หลัง HH:mm)</label>
+                  <input id="set-late" type="time" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-amber-400">
+                </div>
+                <div>
+                  <label class="block font-heading font-semibold mb-1">รหัส PIN ผู้ดูแลระบบ (ขั้นต่ำ 4 หลัก)</label>
+                  <input id="set-pin" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-amber-400">
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2 pt-2">
+                <button onclick="saveSettings()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-sm transition">💾 บันทึกการตั้งค่า</button>
+                <button onclick="testTelegram()" class="px-4 py-2.5 rounded-xl bg-[#0088cc] hover:bg-[#0077b5] text-white text-xs font-semibold shadow-sm transition">📤 ทดสอบส่ง Telegram</button>
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-sky-500 p-5 space-y-4">
+              <h3 class="text-base font-bold">⏱️ จัดการเวลาทำงานอัตโนมัติ (Triggers)</h3>
+              <div id="triggers-list" class="space-y-2 text-xs text-slate-600 dark:text-slate-300"></div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="manageTrigger('telegram')" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition">⏱️ ตั้ง/อัปเดตเวลา Telegram</button>
+                <button onclick="manageTrigger('summary')" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold transition">📋 ตั้ง/อัปเดตเวลา DailySummary</button>
+                <button onclick="manageTrigger('clear')" class="px-4 py-2.5 rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 hover:bg-rose-200 text-xs font-semibold transition">🛑 ยกเลิกทั้งหมด</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Admin Tab 3: DailySummary -->
+          <section id="tab-summary" class="tab-pane hidden space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-purple-500 p-4 flex flex-wrap justify-between items-center gap-3">
+              <div>
+                <h3 class="text-sm font-bold">📅 ประวัติสรุปสถิติรายวัน (DailySummary)</h3>
+                <p class="text-xs text-slate-500">ใช้คำนวณแนวโน้มย้อนหลัง และเก็บรักษาสถิติไว้แม้จะล้าง ScanLog รายปี</p>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="exportSummariesCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">📥 Export CSV</button>
+                <button onclick="saveTodaySummary()" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold transition">💾 บันทึกสรุปวันนี้ทันที</button>
+              </div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm overflow-hidden border border-slate-200/70 dark:border-slate-800">
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs border-collapse">
+                  <thead class="text-white">
+                    <tr>
+                      <th class="bg-blue-600 py-3 px-3 text-left">วันที่</th>
+                      <th class="bg-emerald-600 py-3 px-3 text-center">สแกน/ทั้งหมด</th>
+                      <th class="bg-amber-500 py-3 px-3 text-center">ร้อยละ</th>
+                      <th class="bg-pink-600 py-3 px-3 text-center">เช้า/ปกติ/สาย</th>
+                      <th class="bg-purple-600 py-3 px-3 text-center">Peak Time</th>
+                      <th class="bg-cyan-600 py-3 px-3 text-center">บันทึกเมื่อ</th>
+                    </tr>
+                  </thead>
+                  <tbody id="summary-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- Admin Tab 4: Maintenance -->
+          <section id="tab-maintenance" class="tab-pane hidden space-y-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-l-4 border-amber-500 p-5 space-y-3">
+              <h3 class="text-base font-bold">🗑️ ล้างข้อมูลการสแกนของวันนี้</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">ลบเฉพาะรายการสแกนในชีต ScanLog ของวันนี้เท่านั้น</p>
+              <button onclick="clearTodayLogs()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition">ล้างข้อมูลสแกนวันนี้</button>
+            </div>
+            <div class="bg-rose-50 dark:bg-rose-950/30 rounded-2xl shadow-sm border-l-4 border-rose-600 p-5 space-y-3">
+              <h3 class="text-base font-bold text-rose-700 dark:text-rose-300">⚠️ ล้างประวัติการสแกนทั้งหมด (ScanLog)</h3>
+              <p class="text-xs text-rose-600 dark:text-rose-300">คำเตือน: ไม่สามารถกู้คืนได้</p>
+              <div class="flex flex-wrap gap-2 items-center">
+                <input type="text" id="confirm-delete-word" placeholder="พิมพ์ DELETE เพื่อยืนยัน" class="px-3.5 py-2 rounded-xl border border-rose-300 bg-white dark:bg-slate-900 text-xs outline-none">
+                <button onclick="clearAllLogs()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">ล้าง ScanLog ทั้งหมด</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="no-print text-center py-4 text-xs text-slate-400 dark:text-slate-500">
+        ระบบสแกนหมวกนิรภัยนักเรียน 2026 v3.0 • รองรับ GitHub Pages & Google Apps Script
       </footer>
     </div>
   </div>
 
+  <!-- Official A4 Printable Report View (Dashboard) -->
+  <div id="printable-report" class="p-6 text-black">
+    <div class="text-center mb-5 pb-3 border-b-2 border-black">
+      <div class="text-3xl mb-1">🪖</div>
+      <h1 class="text-xl font-bold">รายงานสรุปการสวมหมวกนิรภัยนักเรียนประจำวัน</h1>
+      <p id="print-school" class="text-base font-semibold mt-0.5">-</p>
+      <p id="print-date" class="text-sm mt-0.5">-</p>
+    </div>
+    <div class="mb-5">
+      <h2 class="text-sm font-bold mb-2">ตอนที่ 1 : สรุปสถิติภาพรวม</h2>
+      <table class="w-full border-collapse border border-black text-xs text-center">
+        <thead>
+          <tr class="bg-gray-100">
+            <th class="border border-black p-2">นักเรียนทั้งหมด (คน)</th>
+            <th class="border border-black p-2">สแกนแล้ว (คน)</th>
+            <th class="border border-black p-2">ยังไม่สแกน (คน)</th>
+            <th class="border border-black p-2">ร้อยละ (%)</th>
+            <th class="border border-black p-2">มาเช้า / ปกติ / สาย</th>
+            <th class="border border-black p-2">Peak Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td id="print-total" class="border border-black p-2 font-bold">0</td>
+            <td id="print-scanned" class="border border-black p-2 font-bold">0</td>
+            <td id="print-pending" class="border border-black p-2 font-bold">0</td>
+            <td id="print-percent" class="border border-black p-2 font-bold">0%</td>
+            <td id="print-timing" class="border border-black p-2">0 / 0 / 0</td>
+            <td id="print-peak" class="border border-black p-2">-</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="mb-8">
+      <h2 class="text-sm font-bold mb-2">ตอนที่ 2 : รายชื่อนักเรียนประจำวัน (เรียงผู้ยังไม่สแกนขึ้นก่อน)</h2>
+      <table class="w-full border-collapse border border-black text-xs">
+        <thead>
+          <tr class="bg-gray-100">
+            <th class="border border-black p-1.5 w-10">ที่</th>
+            <th class="border border-black p-1.5 w-20">รหัส</th>
+            <th class="border border-black p-1.5 text-left">ชื่อ - นามสกุล</th>
+            <th class="border border-black p-1.5 w-24">ชั้นเรียน</th>
+            <th class="border border-black p-1.5 w-24">สถานะ</th>
+            <th class="border border-black p-1.5 w-20">เวลา</th>
+            <th class="border border-black p-1.5 w-28">ช่องทาง</th>
+          </tr>
+        </thead>
+        <tbody id="print-table-body"></tbody>
+      </table>
+    </div>
+    <div class="mt-8">
+      <h2 class="text-sm font-bold mb-6">ตอนที่ 3 : การลงชื่อรับรองรายงาน</h2>
+      <div class="grid grid-cols-2 gap-12 text-xs text-center">
+        <div>
+          <p class="mb-8">ลงชื่อ...........................................................</p>
+          <p>(...........................................................)</p>
+          <p class="mt-1">ครูเวรประจำวัน / ผู้รายงาน</p>
+        </div>
+        <div>
+          <p class="mb-8">ลงชื่อ...........................................................</p>
+          <p>(...........................................................)</p>
+          <p class="mt-1">ผู้อำนวยการสถานศึกษา</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: API URL Config (for GitHub Pages) -->
+  <div id="api-modal" class="no-print fixed inset-0 bg-black/50 z-[85] hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-base font-bold">🔗 ตั้งค่าการเชื่อมต่อ Google Sheets API</h3>
+        <button onclick="closeApiModal()" class="text-slate-400 hover:text-slate-600 text-lg">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400">วางลิงก์ <b>Web App URL</b> ที่ได้จากการ Deploy ไฟล์ <code>code.gs</code> (Execute as: Me, Who has access: Anyone)</p>
+      <input id="api-url-input" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono outline-none focus:ring-2 focus:ring-sky-400">
+      <div class="flex justify-between items-center gap-2 pt-1">
+        <button onclick="resetApiUrl()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">รีเซ็ตค่าเริ่มต้น</button>
+        <div class="flex gap-2">
+          <button onclick="closeApiModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">ปิด</button>
+          <button onclick="saveAndTestApiUrl()" id="btn-save-api" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold">ทดสอบและบันทึก</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Student -->
+  <div id="stu-modal" class="no-print fixed inset-0 bg-black/50 z-[80] hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 id="stu-modal-title" class="text-base font-bold">เพิ่มนักเรียน</h3>
+        <button onclick="closeStudentModal()" class="text-slate-400 hover:text-slate-600 text-lg">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <input type="hidden" id="m-orig-id">
+        <div>
+          <label class="block font-heading font-semibold mb-1">รหัสนักเรียน *</label>
+          <input id="m-id" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-blue-400">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-heading font-semibold mb-1">คำนำหน้า + ชื่อ *</label>
+            <input id="m-first" type="text" placeholder="ด.ช. สมชาย" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-blue-400">
+          </div>
+          <div>
+            <label class="block font-heading font-semibold mb-1">นามสกุล</label>
+            <input id="m-last" type="text" placeholder="ใจดี" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-blue-400">
+          </div>
+        </div>
+        <div>
+          <label class="block font-heading font-semibold mb-1">ชั้นเรียน *</label>
+          <input id="m-class" type="text" placeholder="อนุบาล 1/1" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-blue-400">
+        </div>
+        <div>
+          <label class="block font-heading font-semibold mb-1">QR Code Data (เว้นว่างจะใช้รหัสนักเรียน)</label>
+          <input id="m-qr" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-blue-400">
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeStudentModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">ยกเลิก</button>
+        <button onclick="submitStudentModal()" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">บันทึกข้อมูล</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Bulk Import -->
+  <div id="bulk-modal" class="no-print fixed inset-0 bg-black/50 z-[80] hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-base font-bold">📥 นำเข้ารายชื่อนักเรียนจำนวนมาก</h3>
+        <button onclick="closeBulkModal()" class="text-slate-400 hover:text-slate-600 text-lg">✕</button>
+      </div>
+      <p class="text-xs text-slate-500">วางข้อมูลทีละบรรทัด (รองรับลูกน้ำ <code>,</code> หรือคัดลอกจาก Excel/Sheets) รูปแบบ: <b>รหัส, ชื่อ, นามสกุล, ชั้นเรียน, QR(ถ้ามี)</b></p>
+      <textarea id="bulk-text" rows="8" placeholder="69011,ด.ช. มานะ,รักเรียน,อนุบาล 1/1&#10;69012,ด.ญ. มานี,ใจดี,อนุบาล 1/1"
+                class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono outline-none focus:ring-2 focus:ring-emerald-400"></textarea>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeBulkModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">ยกเลิก</button>
+        <button onclick="submitBulkImport()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">เริ่มนำเข้า</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    let inlineScanner = null;
-    let isCameraRunning = false;
-    let isProcessing = false;
-    let lastScanText = '';
-    let lastScanTime = 0;
+    // =========================================================================
+    // 👉 วางลิงก์ Google Apps Script Web App URL ของคุณที่นี่ (ลงท้ายด้วย /exec)
+    // =========================================================================
+    const DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec';
+
+    // =========================================================================
+    // Core Dual-Mode API Bridge (GitHub Pages Fetch + Google Apps Script Run)
+    // =========================================================================
+    const IS_GAS_HOST = (typeof google !== 'undefined' && google.script && google.script.run);
+
+    function getApiUrl() {
+      const saved = (localStorage.getItem('helmet_gas_api_url') || '').trim();
+      return saved || DEFAULT_GAS_API_URL;
+    }
+
+    function isApiConfigured() {
+      if (IS_GAS_HOST) return true;
+      const url = getApiUrl();
+      return /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(url) && !url.includes('YOUR_DEPLOYMENT_ID');
+    }
+
+    function updateApiStatusBadge() {
+      const dot = document.getElementById('api-status-dot');
+      const label = document.getElementById('api-mode-label');
+      const banner = document.getElementById('api-setup-banner');
+      if (IS_GAS_HOST) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+        label.innerText = 'Google Apps Script (ตรง)';
+        banner.classList.add('hidden');
+      } else if (isApiConfigured()) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+        label.innerText = 'GitHub → Sheets API';
+        banner.classList.add('hidden');
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0';
+        label.innerText = 'ยังไม่ตั้งค่าลิงก์ API';
+        banner.classList.remove('hidden');
+      }
+    }
+
+    function callApi(action, payload = {}, method = 'POST') {
+      if (IS_GAS_HOST) {
+        return new Promise((resolve, reject) => {
+          const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+          switch (action) {
+            case 'getMiniStats': runner.getMiniStats(); break;
+            case 'getPublicConfig': runner.getPublicConfig(); break;
+            case 'getDashboardData': runner.getDashboardData(payload.date || ''); break;
+            case 'getStudentsForQR': runner.getStudentsForQR(); break;
+            case 'processScan': runner.processScan(payload.qrData, payload.scannerName); break;
+            case 'sendTelegramSummary': runner.sendTelegramSummary(payload.date || ''); break;
+            case 'verifyAdminPin': runner.verifyAdminPin(payload.pin); break;
+            case 'getAdminOverview': runner.getAdminOverview(payload.pin); break;
+            case 'saveStudent': runner.saveStudent(payload.pin, payload.student); break;
+            case 'deleteStudent': runner.deleteStudent(payload.pin, payload.studentId); break;
+            case 'bulkImportStudents': runner.bulkImportStudents(payload.pin, payload.rawText); break;
+            case 'saveSettingsFromWeb': runner.saveSettingsFromWeb(payload.pin, payload.settings); break;
+            case 'sendTestTelegramFromWeb': runner.sendTestTelegramFromWeb(payload.pin); break;
+            case 'setupTelegramTriggerFromWeb': runner.setupTelegramTriggerFromWeb(payload.pin); break;
+            case 'setupDailySummaryTriggerFromWeb': runner.setupDailySummaryTriggerFromWeb(payload.pin); break;
+            case 'clearAllTriggersFromWeb': runner.clearAllTriggersFromWeb(payload.pin); break;
+            case 'saveDailySummaryFromWeb': runner.saveDailySummaryFromWeb(payload.pin, payload.date || ''); break;
+            case 'clearTodayLogFromWeb': runner.clearTodayLogFromWeb(payload.pin); break;
+            case 'clearAllLogFromWeb': runner.clearAllLogFromWeb(payload.pin, payload.confirmWord); break;
+            default: reject(new Error('ไม่รองรับ action: ' + action));
+          }
+        });
+      }
+
+      if (!isApiConfigured()) {
+        return Promise.reject(new Error('กรุณาตั้งค่าลิงก์ Google Apps Script Web App URL ก่อนใช้งาน'));
+      }
+
+      const apiUrl = getApiUrl();
+      if (method === 'GET') {
+        const qs = new URLSearchParams(Object.assign({ action: action, _t: Date.now() }, payload));
+        return fetch(apiUrl + '?' + qs.toString(), { method: 'GET', redirect: 'follow' })
+          .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+      }
+
+      // ใช้ text/plain เพื่อหลีกเลี่ยง CORS Preflight (OPTIONS) บน Google Apps Script
+      return fetch(apiUrl, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ action: action }, payload))
+      }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    }
+
+    function openApiModal() {
+      document.getElementById('api-url-input').value = getApiUrl();
+      const m = document.getElementById('api-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeApiModal() {
+      const m = document.getElementById('api-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    function resetApiUrl() {
+      localStorage.removeItem('helmet_gas_api_url');
+      document.getElementById('api-url-input').value = DEFAULT_GAS_API_URL;
+      updateApiStatusBadge();
+      showToast('รีเซ็ตกลับไปใช้ค่าเริ่มต้นในโค้ดแล้ว', true);
+    }
+    function saveAndTestApiUrl() {
+      const url = document.getElementById('api-url-input').value.trim();
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(url)) {
+        return showToast('ลิงก์ต้องขึ้นต้นด้วย https://script.google.com/macros/s/... และลงท้ายด้วย /exec', false);
+      }
+      const btn = document.getElementById('btn-save-api');
+      btn.disabled = true;
+      btn.innerText = 'กำลังทดสอบ...';
+      fetch(url + '?action=ping&_t=' + Date.now(), { method: 'GET', redirect: 'follow' })
+        .then(r => r.json())
+        .then(res => {
+          btn.disabled = false;
+          btn.innerText = 'ทดสอบและบันทึก';
+          if (res && res.success) {
+            localStorage.setItem('helmet_gas_api_url', url);
+            updateApiStatusBadge();
+            closeApiModal();
+            showToast('เชื่อมต่อ Google Sheets API สำเร็จ!', true);
+            loadMiniStats();
+            if (currentView === 'dashboard') fetchDashboard(false);
+            if (currentView === 'qrcode') loadQRStudents();
+          } else {
+            showToast('เชื่อมต่อไม่ได้: ' + ((res && res.error) || 'รูปแบบตอบกลับไม่ถูกต้อง'), false);
+          }
+        })
+        .catch(err => {
+          btn.disabled = false;
+          btn.innerText = 'ทดสอบและบันทึก';
+          showToast('เชื่อมต่อไม่ได้ (ตรวจสอบสิทธิ์ Deploy เป็น Anyone): ' + err.message, false);
+        });
+    }
+
+    // =========================================================================
+    // Shared UI, Theme Switcher (A/B/C/D) & SPA View Router
+    // =========================================================================
+    let currentView = 'scanner';
+    let schoolName = 'ระบบโรงเรียนอนุบาลปลอดภัย';
     let soundEnabled = localStorage.getItem('helmet_sound') !== 'off';
-    let popupWindow = null;
 
     function escapeHtml(str) {
       return String(str === undefined || str === null ? '' : str)
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function csvCell(val) {
+      return '"' + String(val === undefined || val === null ? '' : val).replace(/"/g, '""') + '"';
+    }
+    function setSchoolNameUI(name) {
+      if (!name) return;
+      schoolName = name;
+      document.querySelectorAll('.school-name-text').forEach(el => { el.innerText = name; });
+    }
+    function showToast(msg, ok = true) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-icon').innerText = ok ? '✅' : '⚠️';
+      document.getElementById('toast-msg').innerText = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 3500);
     }
 
     function syncThemeUI() {
@@ -430,18 +1134,7 @@
       const isDark = document.documentElement.classList.contains('dark');
       localStorage.setItem('theme', isDark ? 'dark' : 'light');
       syncThemeUI();
-    }
-
-    function toggleMobileSidebar(open) {
-      const sb = document.getElementById('app-sidebar');
-      const bd = document.getElementById('sidebar-backdrop');
-      if (open) {
-        sb.classList.remove('-translate-x-full');
-        bd.classList.remove('hidden');
-      } else {
-        sb.classList.add('-translate-x-full');
-        bd.classList.add('hidden');
-      }
+      if (currentDashData && currentView === 'dashboard') renderCharts(currentDashData);
     }
 
     function toggleSound() {
@@ -451,18 +1144,62 @@
       showToast(soundEnabled ? 'เปิดเสียงแจ้งเตือนแล้ว' : 'ปิดเสียงแจ้งเตือนแล้ว', true);
     }
 
-    const savedScannerName = localStorage.getItem('helmet_scanner_name') || '';
-    const scannerNameInput = document.getElementById('scanner-name');
-    scannerNameInput.value = savedScannerName;
-    function syncTeacherDisplay() {
-      const val = scannerNameInput.value.trim();
-      document.getElementById('sb-teacher-display').innerText = val || 'ครูเวรประจำวัน';
+    function toggleMobileSidebar(open) {
+      const sb = document.getElementById('app-sidebar');
+      const bd = document.getElementById('sidebar-backdrop');
+      if (open) { sb.classList.remove('-translate-x-full'); bd.classList.remove('hidden'); }
+      else { sb.classList.add('-translate-x-full'); bd.classList.add('hidden'); }
     }
-    syncTeacherDisplay();
-    scannerNameInput.addEventListener('input', () => {
-      localStorage.setItem('helmet_scanner_name', scannerNameInput.value.trim());
-      syncTeacherDisplay();
-    });
+
+    const VIEW_TITLES = {
+      scanner: '📷 สแกน QR Code หมวกนิรภัย',
+      dashboard: '📊 Dashboard สถิติการสวมหมวกนิรภัย',
+      qrcode: '🖨️ พิมพ์สติกเกอร์ QR Code หมวกนิรภัย',
+      admin: '⚙️ จัดการระบบและตั้งค่า (Admin)'
+    };
+
+    function navigateView(view) {
+      if (!VIEW_TITLES[view]) view = 'scanner';
+      if (currentView === 'scanner' && view !== 'scanner') stopInlineCamera();
+      currentView = view;
+      toggleMobileSidebar(false);
+
+      document.querySelectorAll('.app-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById('view-' + view).classList.remove('hidden');
+      document.getElementById('top-view-title').innerText = VIEW_TITLES[view];
+
+      document.querySelectorAll('[data-nav]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-nav') === view);
+      });
+      document.querySelectorAll('[data-portal-nav]').forEach(btn => {
+        btn.classList.toggle('active-portal', btn.getAttribute('data-portal-nav') === view);
+      });
+
+      if (view === 'scanner') {
+        loadMiniStats();
+        setTimeout(() => document.getElementById('manual-id').focus(), 100);
+      } else if (view === 'dashboard') {
+        fetchDashboard(false);
+      } else if (view === 'qrcode') {
+        loadQRStudents();
+      } else if (view === 'admin') {
+        const savedPin = sessionStorage.getItem('helmet_admin_pin');
+        if (savedPin && !currentPin) {
+          document.getElementById('pin-input').value = savedPin;
+          loginAdmin();
+        }
+      }
+    }
+
+    // =========================================================================
+    // VIEW 1: QR CODE SCANNER
+    // =========================================================================
+    let inlineScanner = null;
+    let isCameraRunning = false;
+    let isProcessing = false;
+    let lastScanText = '';
+    let lastScanTime = 0;
+    let popupWindow = null;
 
     const continuousToggle = document.getElementById('continuous-mode');
     continuousToggle.checked = localStorage.getItem('helmet_continuous') === '1';
@@ -470,24 +1207,13 @@
       localStorage.setItem('helmet_continuous', continuousToggle.checked ? '1' : '0');
     });
 
-    document.getElementById('manual-id').addEventListener('keydown', function(e) {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        submitManualScan();
-      }
+    document.getElementById('manual-id').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); submitManualScan(); }
     });
-
-    function showToast(msg, ok = true) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toast-icon').innerText = ok ? '✅' : '⚠️';
-      document.getElementById('toast-msg').innerText = msg;
-      toast.classList.remove('hidden');
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
-    }
 
     function updateMiniStatsUI(stats) {
       if (!stats) return;
+      if (stats.schoolName) setSchoolNameUI(stats.schoolName);
       const total = Number(stats.total) || 0;
       const scanned = Number(stats.scanned) || 0;
       const pending = Number(stats.pending) || 0;
@@ -499,26 +1225,23 @@
       document.getElementById('mini-percent').innerText = pct + '%';
 
       if (stats.todayThai) {
-        document.getElementById('thai-date-label').innerText = '📅 ' + stats.todayThai;
         document.getElementById('header-date-top').innerText = stats.todayThai;
         const pt = document.getElementById('portal-date-top');
         if (pt) pt.innerText = stats.todayThai;
       }
 
       if (Array.isArray(stats.recent)) {
-        const container = document.getElementById('recent-list');
+        const box = document.getElementById('recent-list');
         if (stats.recent.length === 0) {
-          container.innerHTML = '<div class="text-center py-8 text-xs text-slate-400">ยังไม่มีรายการสแกนในวันนี้</div>';
+          box.innerHTML = '<div class="text-center py-8 text-xs text-slate-400">ยังไม่มีรายการสแกนในวันนี้</div>';
         } else {
-          container.innerHTML = stats.recent.map(r => `
+          box.innerHTML = stats.recent.map(r => `
             <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700">
               <div class="min-w-0">
                 <p class="text-sm font-semibold text-slate-800 dark:text-white truncate">${escapeHtml(r.name)}</p>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(r.class)} • #${escapeHtml(r.id)}</p>
               </div>
-              <div class="text-right shrink-0">
-                <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-heading font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">${escapeHtml(r.time)}</span>
-              </div>
+              <span class="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-heading font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">${escapeHtml(r.time)}</span>
             </div>
           `).join('');
         }
@@ -526,15 +1249,14 @@
     }
 
     function loadMiniStats() {
-      google.script.run
-        .withSuccessHandler(updateMiniStatsUI)
-        .withFailureHandler(() => {
-          document.getElementById('recent-list').innerHTML = '<div class="text-center py-6 text-xs text-rose-500">โหลดข้อมูลล่าสุดไม่สำเร็จ</div>';
-        })
-        .getMiniStats();
+      callApi('getMiniStats', {}, 'GET')
+        .then(updateMiniStatsUI)
+        .catch(() => {
+          document.getElementById('recent-list').innerHTML = '<div class="text-center py-6 text-xs text-slate-400">ยังไม่ได้เชื่อมต่อ Google Sheets API</div>';
+        });
     }
 
-    window.addEventListener('message', function(e) {
+    window.addEventListener('message', e => {
       if (e.data && e.data.type === 'qr-scanned' && e.data.value) {
         onCodeDetected(e.data.value, 'popup');
       }
@@ -543,18 +1265,15 @@
     function startInlineCamera() {
       if (isCameraRunning) return;
       if (typeof Html5Qrcode === 'undefined') {
-        showToast('ไม่สามารถโหลดตัวสแกนกล้องได้ กรุณาใช้ปุ่มเลือกรูปหรือพิมพ์รหัส', false);
-        return;
+        return showToast('โหลดตัวสแกนกล้องไม่สำเร็จ กรุณาใช้ถ่ายภาพ/เลือกรูป', false);
       }
-
       document.getElementById('inline-camera-box').classList.remove('hidden');
       document.getElementById('scan-status-pill').innerText = '📸 กำลังเปิดกล้องหลัง...';
-
       if (!inlineScanner) inlineScanner = new Html5Qrcode('inline-reader');
       inlineScanner.start(
         { facingMode: 'environment' },
         { fps: 10, qrbox: { width: 220, height: 220 } },
-        (decodedText) => onCodeDetected(decodedText, 'inline'),
+        decodedText => onCodeDetected(decodedText, 'inline'),
         () => {}
       ).then(() => {
         isCameraRunning = true;
@@ -562,7 +1281,7 @@
       }).catch(err => {
         isCameraRunning = false;
         document.getElementById('inline-camera-box').classList.add('hidden');
-        showCustomResult('error', 'เปิดกล้องในหน้าเว็บไม่ได้', 'สิทธิ์กล้องอาจถูกบล็อกโดยเบราว์เซอร์/Iframe แนะนำกด "ถ่ายภาพ/เลือกรูป" หรือ "เปิดกล้อง Popup" แทนครับ (' + err + ')');
+        showCustomResult('error', 'เปิดกล้องในหน้าเว็บไม่ได้', 'กรุณาอนุญาตสิทธิ์กล้อง หรือใช้ปุ่ม "ถ่ายภาพ/เลือกรูป" แทนครับ (' + err + ')');
       });
     }
 
@@ -580,54 +1299,38 @@
       }
     }
 
-    function triggerFileScan() {
-      document.getElementById('qr-file-input').click();
-    }
+    function triggerFileScan() { document.getElementById('qr-file-input').click(); }
 
     function handleFileScan(event) {
       const file = event.target.files && event.target.files[0];
       event.target.value = '';
       if (!file) return;
-
-      const fileScanner = new Html5Qrcode('file-reader-hidden');
+      const fs = new Html5Qrcode('file-reader-hidden');
       showToast('กำลังอ่าน QR Code จากรูปภาพ...', true);
-      fileScanner.scanFile(file, false)
-        .then(decodedText => {
-          onCodeDetected(decodedText, 'photo');
-          try { fileScanner.clear(); } catch (e) {}
-        })
+      fs.scanFile(file, false)
+        .then(text => { onCodeDetected(text, 'photo'); try { fs.clear(); } catch (e) {} })
         .catch(() => {
-          showCustomResult('error', 'ไม่พบ QR Code ในรูปภาพ', 'กรุณาถ่ายให้เห็น QR Code ชัดเจน มีแสงสว่างเพียงพอ แล้วลองใหม่อีกครั้ง');
-          try { fileScanner.clear(); } catch (e) {}
+          showCustomResult('error', 'ไม่พบ QR Code ในรูปภาพ', 'กรุณาถ่ายให้เห็น QR Code ชัดเจนแล้วลองใหม่อีกครั้ง');
+          try { fs.clear(); } catch (e) {}
         });
     }
 
     function startPopupScanner() {
-      const scannerHTML =
-        '<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8">' +
-        '<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">' +
-        '<title>กำลังสแกน QR Code</title>' +
-        '<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"><\/script>' +
+      const html =
+        '<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">' +
+        '<title>กำลังสแกน QR Code</title><script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"><\/script>' +
         '<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600&display=swap" rel="stylesheet">' +
         '<style>body{font-family:Prompt,sans-serif;margin:0;background:#0f172a;color:#fff;display:flex;flex-direction:column;height:100vh;overflow:hidden}' +
         '.hdr{padding:14px 16px;background:#1e293b;display:flex;justify-content:space-between;align-items:center;font-weight:600}' +
         '.cls{background:#ef4444;color:#fff;border:none;padding:8px 16px;border-radius:10px;font-family:Prompt,sans-serif;font-weight:600;cursor:pointer}' +
-        '#reader{flex:1;background:#000;display:flex;align-items:center;justify-content:center}' +
-        '#reader video{object-fit:cover!important;width:100%!important;height:100%!important}</style></head>' +
-        '<body><div class="hdr"><span>📸 หันกล้องไปที่ QR Code</span><button class="cls" onclick="window.close()">ปิด</button></div>' +
-        '<div id="reader"></div><script>' +
-        'const sc=new Html5Qrcode("reader");' +
-        'sc.start({facingMode:"environment"},{fps:10,qrbox:{width:240,height:240}},' +
+        '#reader{flex:1;background:#000;display:flex;align-items:center;justify-content:center}#reader video{object-fit:cover!important;width:100%!important;height:100%!important}</style></head>' +
+        '<body><div class="hdr"><span>📸 หันกล้องไปที่ QR Code</span><button class="cls" onclick="window.close()">ปิด</button></div><div id="reader"></div><script>' +
+        'const sc=new Html5Qrcode("reader");sc.start({facingMode:"environment"},{fps:10,qrbox:{width:240,height:240}},' +
         '(t)=>{sc.stop().then(()=>{if(window.opener){window.opener.postMessage({type:"qr-scanned",value:t},"*");}window.close();});},()=>{})' +
-        '.catch(e=>alert("ไม่สามารถเปิดกล้องได้: "+e));<\/script></body></html>';
-
+        '.catch(e=>alert("เปิดกล้องไม่ได้: "+e));<\/script></body></html>';
       popupWindow = window.open('', '_blank');
-      if (popupWindow) {
-        popupWindow.document.write(scannerHTML);
-        popupWindow.document.close();
-      } else {
-        showCustomResult('error', 'เบราว์เซอร์บล็อก Popup', 'กรุณากดอนุญาต Pop-ups หรือใช้ปุ่ม "เปิดกล้องสแกนเลย" / "ถ่ายภาพ/เลือกรูป" แทนครับ');
-      }
+      if (popupWindow) { popupWindow.document.write(html); popupWindow.document.close(); }
+      else showCustomResult('error', 'เบราว์เซอร์บล็อก Popup', 'แนะนำกดปุ่ม "เปิดกล้องสแกนเลย" หรือ "ถ่ายภาพ/เลือกรูป" แทนครับ');
     }
 
     function onCodeDetected(rawText, source) {
@@ -636,14 +1339,9 @@
       const now = Date.now();
       if (code === lastScanText && (now - lastScanTime) < 3500) return;
       if (isProcessing) return;
-
       lastScanText = code;
       lastScanTime = now;
-
-      if (source === 'inline' && !continuousToggle.checked) {
-        stopInlineCamera();
-      }
-
+      if (source === 'inline' && !continuousToggle.checked) stopInlineCamera();
       playTone('beep');
       if (navigator.vibrate) navigator.vibrate(50);
       processScanData(code, source);
@@ -652,11 +1350,7 @@
     function submitManualScan() {
       const input = document.getElementById('manual-id');
       const val = input.value.trim();
-      if (!val) {
-        showToast('กรุณากรอกรหัสนักเรียนก่อนกดบันทึก', false);
-        input.focus();
-        return;
-      }
+      if (!val) { showToast('กรุณากรอกรหัสนักเรียนก่อนกดบันทึก', false); input.focus(); return; }
       input.value = '';
       playTone('beep');
       processScanData(val, 'manual');
@@ -664,28 +1358,24 @@
 
     function processScanData(qrData, source) {
       isProcessing = true;
-      const teacher = scannerNameInput.value.trim();
-      const sourceLabel = source === 'manual' ? 'พิมพ์รหัส/เครื่องยิง' : (source === 'photo' ? 'สแกนจากรูปภาพ' : (source === 'popup' ? 'กล้อง Popup' : 'กล้องหน้าเว็บ'));
-      const fullScanner = teacher ? (teacher + ' (' + sourceLabel + ')') : sourceLabel;
-
+      const sourceLabel = source === 'manual' ? 'พิมพ์รหัส/เครื่องยิง' : (source === 'photo' ? 'สแกนจากรูปภาพ' : (source === 'popup' ? 'กล้อง Popup' : 'กล้องสแกน'));
       document.getElementById('processing-state').classList.remove('hidden');
       document.getElementById('btn-manual-submit').disabled = true;
 
-      google.script.run
-        .withSuccessHandler(res => {
+      callApi('processScan', { qrData: qrData, scannerName: sourceLabel }, 'POST')
+        .then(res => {
           isProcessing = false;
           document.getElementById('processing-state').classList.add('hidden');
           document.getElementById('btn-manual-submit').disabled = false;
           handleScanResult(res);
           document.getElementById('manual-id').focus();
         })
-        .withFailureHandler(err => {
+        .catch(err => {
           isProcessing = false;
           document.getElementById('processing-state').classList.add('hidden');
           document.getElementById('btn-manual-submit').disabled = false;
-          showCustomResult('error', 'เกิดข้อผิดพลาดเครือข่าย', err.message || 'ไม่สามารถติดต่อเซิร์ฟเวอร์ได้');
-        })
-        .processScan(qrData, fullScanner);
+          showCustomResult('error', 'เกิดข้อผิดพลาดเครือข่าย', err.message || 'ติดต่อ Google Sheets ไม่ได้');
+        });
     }
 
     function handleScanResult(res) {
@@ -694,7 +1384,6 @@
       const title = document.getElementById('result-title');
       const msg = document.getElementById('result-message');
       const detail = document.getElementById('student-detail');
-
       card.classList.remove('hidden', 'border-emerald-400', 'border-amber-400', 'border-rose-400');
 
       if (res.status === 'success') {
@@ -704,9 +1393,7 @@
         title.className = 'text-xl font-extrabold text-emerald-600 dark:text-emerald-400';
         msg.innerText = res.message;
         playTone('victory');
-        if (typeof confetti === 'function') {
-          confetti({ particleCount: 70, spread: 65, origin: { y: 0.6 } });
-        }
+        if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 65, origin: { y: 0.6 } });
       } else if (res.status === 'duplicate') {
         card.classList.add('border-amber-400');
         icon.innerText = '⚠️';
@@ -719,7 +1406,7 @@
         icon.innerText = '❌';
         title.innerText = 'ไม่สำเร็จ';
         title.className = 'text-xl font-extrabold text-rose-600 dark:text-rose-400';
-        msg.innerText = res.message;
+        msg.innerText = res.message || res.error || 'เกิดข้อผิดพลาด';
         playTone('error');
       }
 
@@ -745,9 +1432,7 @@
       card.classList.add(type === 'error' ? 'border-rose-400' : 'border-sky-400');
       document.getElementById('result-icon').innerText = type === 'error' ? '❌' : 'ℹ️';
       document.getElementById('result-title').innerText = titleText;
-      document.getElementById('result-title').className = type === 'error'
-        ? 'text-xl font-extrabold text-rose-600 dark:text-rose-400'
-        : 'text-xl font-extrabold text-sky-600 dark:text-sky-400';
+      document.getElementById('result-title').className = type === 'error' ? 'text-xl font-extrabold text-rose-600 dark:text-rose-400' : 'text-xl font-extrabold text-sky-600';
       document.getElementById('result-message').innerText = messageText;
       document.getElementById('student-detail').classList.add('hidden');
       if (type === 'error') playTone('error');
@@ -767,41 +1452,683 @@
         const ctx = new AudioCtx();
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-
-        if (type === 'beep') {
-          osc.type = 'sine';
-          osc.frequency.value = 880;
-          gain.gain.setValueAtTime(0.08, ctx.currentTime);
-          osc.start(); osc.stop(ctx.currentTime + 0.08);
-        } else if (type === 'victory') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(523.25, ctx.currentTime);
-          osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.09);
-          osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.18);
-          gain.gain.setValueAtTime(0.15, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+        osc.connect(gain); gain.connect(ctx.destination);
+        if (type === 'beep') { osc.type = 'sine'; osc.frequency.value = 880; gain.gain.setValueAtTime(0.08, ctx.currentTime); osc.start(); osc.stop(ctx.currentTime + 0.08); }
+        else if (type === 'victory') {
+          osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+          osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.09); osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.18);
+          gain.gain.setValueAtTime(0.15, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
           osc.start(); osc.stop(ctx.currentTime + 0.45);
-        } else if (type === 'warning') {
-          osc.type = 'square';
-          osc.frequency.value = 320;
-          gain.gain.setValueAtTime(0.07, ctx.currentTime);
-          osc.start(); osc.stop(ctx.currentTime + 0.25);
-        } else {
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(220, ctx.currentTime);
-          osc.frequency.linearRampToValueAtTime(110, ctx.currentTime + 0.2);
-          gain.gain.setValueAtTime(0.08, ctx.currentTime);
-          osc.start(); osc.stop(ctx.currentTime + 0.25);
-        }
+        } else if (type === 'warning') { osc.type = 'square'; osc.frequency.value = 320; gain.gain.setValueAtTime(0.07, ctx.currentTime); osc.start(); osc.stop(ctx.currentTime + 0.25); }
+        else { osc.type = 'sawtooth'; osc.frequency.setValueAtTime(220, ctx.currentTime); osc.frequency.linearRampToValueAtTime(110, ctx.currentTime + 0.2); gain.gain.setValueAtTime(0.08, ctx.currentTime); osc.start(); osc.stop(ctx.currentTime + 0.25); }
       } catch (e) {}
     }
 
+    // =========================================================================
+    // VIEW 2: DASHBOARD & ANNOTATED CHARTS
+    // =========================================================================
+    let currentDashData = null;
+    let dashStudentData = [];
+    let selectedDateIso = '';
+    let classChartInstance = null;
+    let timeChartInstance = null;
+    let trendChartInstance = null;
+    let hasCelebrated = false;
+
+    document.getElementById('dash-search').addEventListener('input', filterDashData);
+    document.getElementById('dash-class-filter').addEventListener('change', filterDashData);
+    document.getElementById('dash-status-filter').addEventListener('change', filterDashData);
+    document.getElementById('dash-sort-filter').addEventListener('change', filterDashData);
+
+    function drawPill(ctx, text, cx, cy, bgColor, textColor, borderColor) {
+      ctx.save();
+      ctx.font = '700 11px Prompt, sans-serif';
+      const w = ctx.measureText(text).width + 14;
+      const h = 20;
+      const x = cx - w / 2, y = cy - h / 2, r = h / 2;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+      ctx.fillStyle = bgColor; ctx.fill();
+      if (borderColor) { ctx.strokeStyle = borderColor; ctx.lineWidth = 1.2; ctx.stroke(); }
+      ctx.fillStyle = textColor; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, cx, cy + 0.5);
+      ctx.restore();
+    }
+
+    const barAnnotatedPlugin = {
+      id: 'barAnnotatedPlugin',
+      afterDatasetsDraw(chart) {
+        const { ctx, data } = chart;
+        const m0 = chart.getDatasetMeta(0), m1 = chart.getDatasetMeta(1);
+        if (!m0 || !m1) return;
+        [m0, m1].forEach((meta, idx) => {
+          if (meta.hidden) return;
+          meta.data.forEach((bar, i) => {
+            const val = Number(data.datasets[idx].data[i]) || 0;
+            if (val <= 0) return;
+            const bh = Math.abs(bar.base - bar.y);
+            drawPill(ctx, String(val), bar.x, bh >= 28 ? (bar.y + bh / 2) : (bar.y - 12), idx === 0 ? '#065f46' : '#9f1239', '#ffffff', 'rgba(255,255,255,0.65)');
+          });
+        });
+        for (let i = 0; i < data.labels.length; i++) {
+          const sVal = Number(data.datasets[0].data[i]) || 0, pVal = Number(data.datasets[1].data[i]) || 0, tot = sVal + pVal;
+          if (tot <= 0) continue;
+          const pct = Math.round((sVal / tot) * 100);
+          const cx = (m0.data[i].x + m1.data[i].x) / 2;
+          const topY = Math.min(m0.data[i].y, m1.data[i].y) - 18;
+          drawPill(ctx, pct + '%', cx, Math.max(12, topY), pct === 100 ? '#dcfce7' : (pct >= 80 ? '#e0f2fe' : '#fef3c7'), pct === 100 ? '#166534' : (pct >= 80 ? '#075985' : '#92400e'), pct === 100 ? '#86efac' : (pct >= 80 ? '#7dd3fc' : '#fcd34d'));
+        }
+      }
+    };
+
+    const donutAnnotatedPlugin = {
+      id: 'donutAnnotatedPlugin',
+      afterDatasetsDraw(chart) {
+        const { ctx, data } = chart;
+        const meta = chart.getDatasetMeta(0);
+        if (!meta || !meta.data || !chart.$hasRealTimingData) return;
+        const vals = data.datasets[0].data.map(Number);
+        const total = vals.reduce((a, b) => a + b, 0);
+        if (total <= 0) return;
+        meta.data.forEach((arc, idx) => {
+          const v = vals[idx]; if (v <= 0) return;
+          const pct = Math.round((v / total) * 100);
+          const ang = (arc.startAngle + arc.endAngle) / 2;
+          const r = (arc.innerRadius + arc.outerRadius) / 2;
+          drawPill(ctx, `${v} (${pct}%)`, arc.x + Math.cos(ang) * r, arc.y + Math.sin(ang) * r, 'rgba(255,255,255,0.95)', '#0f172a', 'rgba(15,23,42,0.15)');
+        });
+      }
+    };
+
+    const lineAnnotatedPlugin = {
+      id: 'lineAnnotatedPlugin',
+      afterDatasetsDraw(chart) {
+        const { ctx, data } = chart;
+        const meta = chart.getDatasetMeta(0);
+        if (!meta || meta.hidden) return;
+        meta.data.forEach((pt, i) => {
+          const val = Number(data.datasets[0].data[i]);
+          if (!isNaN(val)) drawPill(ctx, val + '%', pt.x, Math.max(14, pt.y - 16), '#ede9fe', '#5b21b6', '#c4b5fd');
+        });
+      }
+    };
+
+    function onDateChange() {
+      selectedDateIso = document.getElementById('date-select').value;
+      fetchDashboard(false);
+    }
+
+    function fetchDashboard(isSilent = false) {
+      if (!isSilent) {
+        document.getElementById('dash-loading').classList.remove('hidden');
+        document.getElementById('dash-table-wrap').classList.add('hidden');
+      }
+      callApi('getDashboardData', { date: selectedDateIso || '' }, 'GET')
+        .then(handleDashSuccess)
+        .catch(err => {
+          document.getElementById('dash-loading').classList.add('hidden');
+          if (!isSilent) showToast('โหลด Dashboard ไม่สำเร็จ: ' + err.message, false);
+        });
+    }
+
+    function handleDashSuccess(data) {
+      if (!data || data.error) return showToast((data && data.error) || 'ไม่พบข้อมูล', false);
+      currentDashData = data;
+      dashStudentData = data.students || [];
+      selectedDateIso = data.dateIso;
+      setSchoolNameUI(data.schoolName);
+
+      document.getElementById('current-date').innerHTML =
+        `<span class="w-2 h-2 rounded-full ${data.dateIso === data.todayIso ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}"></span> ` +
+        escapeHtml(data.thaiDate) + (data.dateIso === data.todayIso ? ' (ข้อมูลสดวันนี้)' : ' (ข้อมูลย้อนหลัง)');
+
+      const dateSel = document.getElementById('date-select');
+      if (Array.isArray(data.availableDates)) {
+        dateSel.innerHTML = data.availableDates.map(iso =>
+          `<option value="${escapeHtml(iso)}" ${iso === data.dateIso ? 'selected' : ''}>${iso === data.todayIso ? '📅 วันนี้ (' + iso + ')' : '📆 ' + iso}</option>`
+        ).join('');
+      }
+
+      document.getElementById('stat-total').innerText = Number(data.total).toLocaleString('th-TH');
+      document.getElementById('stat-scanned').innerText = Number(data.scanned).toLocaleString('th-TH');
+      document.getElementById('stat-pending').innerText = Number(data.pending).toLocaleString('th-TH');
+      document.getElementById('stat-streak').innerText = Number(data.streakDays) + ' วัน';
+      document.getElementById('stat-perfect-streak').innerText = 'ครบ 100% ต่อเนื่อง: ' + Number(data.perfectStreak) + ' วัน';
+      document.getElementById('stat-peak').innerText = data.peakTime;
+      document.getElementById('stat-peak-count').innerText = data.peakCount > 0 ? ('สูงสุด ' + data.peakCount + ' คนในช่วง 15 นาที') : 'ยังไม่มีการสแกนวันนี้';
+      document.getElementById('cutoff-note').innerText = `มาเช้า: ก่อน ${data.earlyCutoff} น. • ปกติ: ${data.earlyCutoff}-${data.lateCutoff} น. • สาย: หลัง ${data.lateCutoff} น.`;
+
+      const pct = Number(data.percentage) || 0;
+      document.getElementById('overall-percentage').innerText = pct + '%';
+      setTimeout(() => {
+        document.getElementById('overall-progress').style.width = pct + '%';
+        document.getElementById('mascot-bus').style.left = Math.min(97, Math.max(2, pct)) + '%';
+      }, 150);
+
+      if (pct === 100 && data.total > 0) {
+        document.getElementById('badge-100').classList.remove('hidden');
+        if (!hasCelebrated && typeof confetti === 'function') { confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } }); hasCelebrated = true; }
+      } else {
+        document.getElementById('badge-100').classList.add('hidden'); hasCelebrated = false;
+      }
+
+      const clsSel = document.getElementById('dash-class-filter');
+      const prev = clsSel.value;
+      clsSel.innerHTML = '<option value="all">🏫 ทุกชั้นเรียน</option>' + data.classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      if (data.classes.includes(prev)) clsSel.value = prev;
+
+      renderCharts(data);
+      document.getElementById('dash-loading').classList.add('hidden');
+      document.getElementById('dash-table-wrap').classList.remove('hidden');
+      filterDashData();
+    }
+
+    function renderCharts(data) {
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#cbd5e1' : '#334155';
+      const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+
+      const classNames = data.classes || [];
+      const scannedCounts = classNames.map(cls => data.students.filter(s => s.class === cls && s.status === 'scanned').length);
+      const pendingCounts = classNames.map(cls => data.students.filter(s => s.class === cls && s.status === 'pending').length);
+
+      if (classChartInstance) classChartInstance.destroy();
+      classChartInstance = new Chart(document.getElementById('classChart').getContext('2d'), {
+        type: 'bar',
+        plugins: [barAnnotatedPlugin],
+        data: {
+          labels: classNames,
+          datasets: [
+            { label: 'สแกนแล้ว', data: scannedCounts, backgroundColor: '#10b981', borderRadius: 8 },
+            { label: 'ยังไม่สแกน', data: pendingCounts, backgroundColor: '#f43f5e', borderRadius: 8 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, layout: { padding: { top: 28 } },
+          plugins: { legend: { position: 'bottom', labels: { font: { family: 'Prompt', size: 11 }, color: textColor } } },
+          scales: { x: { grid: { display: false }, ticks: { color: textColor } }, y: { beginAtZero: true, grace: '15%', grid: { color: gridColor }, ticks: { color: textColor, precision: 0 } } }
+        }
+      });
+
+      if (timeChartInstance) timeChartInstance.destroy();
+      const totalTiming = (data.early || 0) + (data.normal || 0) + (data.late || 0);
+      timeChartInstance = new Chart(document.getElementById('timeChart').getContext('2d'), {
+        type: 'doughnut',
+        plugins: [donutAnnotatedPlugin],
+        data: {
+          labels: [`มาเช้า (< ${data.earlyCutoff})`, `ปกติ (${data.earlyCutoff}-${data.lateCutoff})`, `สาย (> ${data.lateCutoff})`],
+          datasets: [{ data: totalTiming > 0 ? [data.early, data.normal, data.late] : [1], backgroundColor: totalTiming > 0 ? ['#3b82f6', '#10b981', '#f59e0b'] : [isDark ? '#334155' : '#e2e8f0'], borderWidth: 3, borderColor: isDark ? '#0f172a' : '#ffffff' }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '56%', plugins: { legend: { position: 'bottom', labels: { font: { family: 'Prompt', size: 11 }, color: textColor } }, tooltip: { enabled: totalTiming > 0 } } }
+      });
+      timeChartInstance.$hasRealTimingData = totalTiming > 0;
+      timeChartInstance.update();
+
+      const trend = data.trend || [];
+      if (trendChartInstance) trendChartInstance.destroy();
+      trendChartInstance = new Chart(document.getElementById('trendChart').getContext('2d'), {
+        type: 'line',
+        plugins: [lineAnnotatedPlugin],
+        data: {
+          labels: trend.map(t => t.label),
+          datasets: [{ label: 'ร้อยละการสวมหมวกนิรภัย (%)', data: trend.map(t => t.percentage), borderColor: '#7c3aed', backgroundColor: 'rgba(124,58,237,0.14)', fill: true, tension: 0.35, pointRadius: 5, pointBackgroundColor: '#7c3aed', pointBorderColor: '#ffffff', pointBorderWidth: 2 }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, layout: { padding: { top: 24, right: 16 } },
+          plugins: { legend: { position: 'bottom', labels: { font: { family: 'Prompt', size: 11 }, color: textColor } } },
+          scales: { x: { grid: { display: false }, ticks: { color: textColor } }, y: { beginAtZero: true, max: 110, grid: { color: gridColor }, ticks: { color: textColor, callback: v => v <= 100 ? v + '%' : '' } } }
+        }
+      });
+    }
+
+    function filterDashData() {
+      const q = document.getElementById('dash-search').value.trim().toLowerCase();
+      const cls = document.getElementById('dash-class-filter').value;
+      const st = document.getElementById('dash-status-filter').value;
+      const sort = document.getElementById('dash-sort-filter').value;
+
+      let list = dashStudentData.filter(s => {
+        const mQ = !q || String(s.name).toLowerCase().includes(q) || String(s.id).toLowerCase().includes(q);
+        const mC = cls === 'all' || s.class === cls;
+        const mS = st === 'all' || ((st === 'scanned' || st === 'pending') ? s.status === st : s.timeGroup === st);
+        return mQ && mC && mS;
+      });
+
+      list.sort((a, b) => {
+        if (sort === 'name') return String(a.name).localeCompare(String(b.name), 'th');
+        if (sort === 'id') return String(a.id).localeCompare(String(b.id));
+        if (sort === 'time') { if (a.time === '-') return 1; if (b.time === '-') return -1; return b.time.localeCompare(a.time); }
+        if (a.status === 'pending' && b.status === 'scanned') return -1;
+        if (a.status === 'scanned' && b.status === 'pending') return 1;
+        return String(a.class).localeCompare(String(b.class), 'th');
+      });
+
+      document.getElementById('dash-filtered-count').innerText = `แสดง ${list.length.toLocaleString('th-TH')} / ${dashStudentData.length.toLocaleString('th-TH')} รายการ`;
+      const tbody = document.getElementById('dash-student-tbody');
+      const empty = document.getElementById('dash-empty');
+      if (list.length === 0) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      tbody.innerHTML = list.map(s => {
+        let badge = '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-heading font-semibold bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">❌ ยังไม่สแกน</span>';
+        if (s.status === 'scanned') {
+          if (s.timeGroup === 'early') badge = '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-heading font-semibold bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">💙 มาเช้า</span>';
+          else if (s.timeGroup === 'late') badge = '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-heading font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">🧡 มาสาย</span>';
+          else badge = '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-heading font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">✅ ปกติ</span>';
+        }
+        return `<tr class="hover:brightness-95 transition">
+          <td class="py-2.5 px-3 text-center font-heading font-semibold bg-blue-50/50 dark:bg-blue-950/20 whitespace-nowrap">${escapeHtml(s.id)}</td>
+          <td class="py-2.5 px-3 font-semibold bg-pink-50/50 dark:bg-pink-950/20">${escapeHtml(s.name)}</td>
+          <td class="py-2.5 px-3 text-center bg-emerald-50/50 dark:bg-emerald-950/20 whitespace-nowrap">${escapeHtml(s.class)}</td>
+          <td class="py-2.5 px-3 text-center bg-amber-50/50 dark:bg-amber-950/20 whitespace-nowrap">${badge}</td>
+          <td class="py-2.5 px-3 text-center font-heading font-semibold bg-purple-50/50 dark:bg-purple-950/20 whitespace-nowrap">${escapeHtml(s.time)}</td>
+          <td class="py-2.5 px-3 text-xs text-slate-600 dark:text-slate-300 bg-cyan-50/50 dark:bg-cyan-950/20">${escapeHtml(s.scanner || '-')}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function sendTelegram() {
+      const btn = document.getElementById('btn-telegram');
+      btn.disabled = true; btn.innerText = '⏳ กำลังส่ง...';
+      callApi('sendTelegramSummary', { date: selectedDateIso || '' }, 'POST')
+        .then(res => { btn.disabled = false; btn.innerText = '📤 ส่ง Telegram'; showToast(res.success ? res.message : res.error, res.success); })
+        .catch(err => { btn.disabled = false; btn.innerText = '📤 ส่ง Telegram'; showToast('เกิดข้อผิดพลาด: ' + err.message, false); });
+    }
+
+    function exportToCSV() {
+      if (!dashStudentData.length) return showToast('ไม่มีข้อมูลสำหรับดาวน์โหลด', false);
+      const head = ['รหัสนักเรียน', 'ชื่อ-นามสกุล', 'ชั้นเรียน', 'สถานะ', 'กลุ่มเวลา', 'เวลาสแกน', 'ช่องทาง'].map(csvCell).join(',');
+      const gTh = { early: 'มาเช้า', normal: 'ปกติ', late: 'มาสาย', pending: '-' };
+      const rows = dashStudentData.map(s => [s.id, s.name, s.class, s.status === 'scanned' ? 'สแกนแล้ว' : 'ยังไม่สแกน', gTh[s.timeGroup] || '-', s.time, s.scanner || '-'].map(csvCell).join(','));
+      const blob = new Blob(['\uFEFF' + head + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `รายงานหมวกนิรภัย_${selectedDateIso || 'today'}.csv`; a.click();
+    }
+
+    function printDailyReport() {
+      if (!currentDashData) return showToast('ยังไม่มีข้อมูลสำหรับพิมพ์รายงาน', false);
+      document.getElementById('print-school').innerText = currentDashData.schoolName;
+      document.getElementById('print-date').innerText = currentDashData.thaiDate;
+      document.getElementById('print-total').innerText = currentDashData.total;
+      document.getElementById('print-scanned').innerText = currentDashData.scanned;
+      document.getElementById('print-pending').innerText = currentDashData.pending;
+      document.getElementById('print-percent').innerText = currentDashData.percentage + '%';
+      document.getElementById('print-timing').innerText = `${currentDashData.early} / ${currentDashData.normal} / ${currentDashData.late}`;
+      document.getElementById('print-peak').innerText = currentDashData.peakTime;
+
+      const sorted = [...dashStudentData].sort((a, b) => {
+        if (a.status === 'pending' && b.status === 'scanned') return -1;
+        if (a.status === 'scanned' && b.status === 'pending') return 1;
+        return String(a.class).localeCompare(String(b.class), 'th') || String(a.id).localeCompare(String(b.id));
+      });
+      document.getElementById('print-table-body').innerHTML = sorted.map((s, i) => `
+        <tr>
+          <td class="border border-black p-1 text-center">${i + 1}</td>
+          <td class="border border-black p-1 text-center">${escapeHtml(s.id)}</td>
+          <td class="border border-black p-1">${escapeHtml(s.name)}</td>
+          <td class="border border-black p-1 text-center">${escapeHtml(s.class)}</td>
+          <td class="border border-black p-1 text-center">${s.status === 'scanned' ? 'สแกนแล้ว' : 'ยังไม่สแกน'}</td>
+          <td class="border border-black p-1 text-center">${escapeHtml(s.time)}</td>
+          <td class="border border-black p-1">${escapeHtml(s.scanner || '-')}</td>
+        </tr>`).join('');
+
+      document.body.classList.remove('print-stickers');
+      document.body.classList.add('print-report');
+      window.print();
+    }
+
+    // =========================================================================
+    // VIEW 3: QR CODE STICKERS
+    // =========================================================================
+    let qrStudents = [];
+    let qrSelectedIds = new Set();
+
+    document.getElementById('qr-search').addEventListener('input', renderQRPicker);
+    document.getElementById('qr-class-filter').addEventListener('change', renderQRPicker);
+    document.getElementById('qr-size-select').addEventListener('change', renderQRStickers);
+    document.getElementById('qr-opt-school').addEventListener('change', renderQRStickers);
+    document.getElementById('qr-opt-helmet').addEventListener('change', renderQRStickers);
+    document.getElementById('qr-opt-code').addEventListener('change', renderQRStickers);
+
+    function loadQRStudents() {
+      document.getElementById('qr-loading').classList.remove('hidden');
+      callApi('getStudentsForQR', {}, 'GET')
+        .then(res => {
+          document.getElementById('qr-loading').classList.add('hidden');
+          if (res && res.schoolName) setSchoolNameUI(res.schoolName);
+          qrStudents = (res && res.students) || [];
+          const classes = (res && res.classes) || [];
+          document.getElementById('qr-class-filter').innerHTML = '<option value="all">🏫 ทุกชั้นเรียน</option>' +
+            classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+          if (qrSelectedIds.size === 0) qrStudents.forEach(s => qrSelectedIds.add(s.id));
+          renderQRPicker();
+          renderQRStickers();
+        })
+        .catch(err => {
+          document.getElementById('qr-loading').innerText = 'โหลดรายชื่อไม่สำเร็จ: ' + err.message;
+        });
+    }
+
+    function getQRFiltered() {
+      const q = document.getElementById('qr-search').value.trim().toLowerCase();
+      const cls = document.getElementById('qr-class-filter').value;
+      return qrStudents.filter(s => (!q || s.name.toLowerCase().includes(q) || s.id.toLowerCase().includes(q)) && (cls === 'all' || s.class === cls));
+    }
+
+    function renderQRPicker() {
+      const list = getQRFiltered();
+      const grid = document.getElementById('qr-picker-grid');
+      if (list.length === 0) { grid.innerHTML = '<p class="col-span-full text-center text-xs text-slate-400 py-4">ไม่พบรายชื่อนักเรียน</p>'; return; }
+      grid.innerHTML = list.map(s => `
+        <label class="flex items-center gap-2 p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 cursor-pointer hover:border-pink-400 transition">
+          <input type="checkbox" class="qr-chk accent-pink-600 shrink-0" data-id="${escapeHtml(s.id)}" ${qrSelectedIds.has(s.id) ? 'checked' : ''}>
+          <div class="min-w-0 leading-tight">
+            <p class="text-xs font-semibold truncate">${escapeHtml(s.name)}</p>
+            <p class="text-[10px] text-slate-400 truncate">#${escapeHtml(s.id)} • ${escapeHtml(s.class)}</p>
+          </div>
+        </label>
+      `).join('');
+      grid.querySelectorAll('.qr-chk').forEach(chk => {
+        chk.addEventListener('change', e => {
+          const id = e.target.getAttribute('data-id');
+          if (e.target.checked) qrSelectedIds.add(id); else qrSelectedIds.delete(id);
+          renderQRStickers();
+        });
+      });
+    }
+
+    function qrSelectAllFiltered(checked) {
+      getQRFiltered().forEach(s => { if (checked) qrSelectedIds.add(s.id); else qrSelectedIds.delete(s.id); });
+      renderQRPicker();
+      renderQRStickers();
+    }
+
+    function renderQRStickers() {
+      document.getElementById('qr-selected-badge').innerText = 'เลือกแล้ว ' + qrSelectedIds.size.toLocaleString('th-TH') + ' คน';
+      const chosen = qrStudents.filter(s => qrSelectedIds.has(s.id));
+      const grid = document.getElementById('sticker-grid');
+      const empty = document.getElementById('qr-preview-empty');
+      if (chosen.length === 0) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+
+      const size = document.getElementById('qr-size-select').value;
+      const showSchool = document.getElementById('qr-opt-school').checked;
+      const showHelmet = document.getElementById('qr-opt-helmet').checked;
+      const showCode = document.getElementById('qr-opt-code').checked;
+      const presets = {
+        small:  { cols: 'grid-cols-2 sm:grid-cols-4 print:grid-cols-4', qr: 90,  pad: 'p-2.5', nameCls: 'text-[11px]', metaCls: 'text-[9px]' },
+        medium: { cols: 'grid-cols-2 sm:grid-cols-3 print:grid-cols-3', qr: 120, pad: 'p-3.5', nameCls: 'text-xs',     metaCls: 'text-[10px]' },
+        large:  { cols: 'grid-cols-1 sm:grid-cols-2 print:grid-cols-2', qr: 165, pad: 'p-5',   nameCls: 'text-sm',     metaCls: 'text-xs' }
+      };
+      const cfg = presets[size] || presets.medium;
+      grid.className = 'grid gap-3 ' + cfg.cols;
+
+      grid.innerHTML = chosen.map((s, idx) => `
+        <div class="sticker-card ${cfg.pad}">
+          ${showSchool ? `<div class="${cfg.metaCls} font-heading font-bold text-blue-700 truncate max-w-full mb-0.5">${showHelmet ? '🪖 ' : ''}${escapeHtml(schoolName)}</div>` : (showHelmet ? `<div class="text-sm mb-0.5">🪖</div>` : '')}
+          <div class="qr-mount my-1" id="qr-slot-${idx}"></div>
+          <div class="${cfg.nameCls} font-heading font-bold text-slate-900 leading-tight mt-1">${escapeHtml(s.name)}</div>
+          <div class="${cfg.metaCls} text-slate-600 font-semibold mt-0.5">${escapeHtml(s.class)}</div>
+          ${showCode ? `<div class="${cfg.metaCls} text-slate-500 font-mono mt-0.5">ID: ${escapeHtml(s.id)}</div>` : ''}
+        </div>
+      `).join('');
+
+      if (typeof QRCode === 'undefined') return showToast('โหลดไลบรารี QR Code ไม่สำเร็จ', false);
+      chosen.forEach((s, idx) => {
+        const el = document.getElementById('qr-slot-' + idx);
+        if (el) new QRCode(el, { text: String(s.qrData || s.id), width: cfg.qr, height: cfg.qr, colorDark: '#0f172a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
+      });
+    }
+
+    function printStickers() {
+      if (qrSelectedIds.size === 0) return showToast('กรุณาเลือกนักเรียนอย่างน้อย 1 คนก่อนพิมพ์', false);
+      document.body.classList.remove('print-report');
+      document.body.classList.add('print-stickers');
+      window.print();
+    }
+
+    // =========================================================================
+    // VIEW 4: ADMIN PANEL
+    // =========================================================================
+    let currentPin = '';
+    let adminData = null;
+
+    document.getElementById('pin-input').addEventListener('keydown', e => { if (e.key === 'Enter') loginAdmin(); });
+    document.getElementById('stu-search').addEventListener('input', renderAdminStudents);
+    document.getElementById('stu-class-filter').addEventListener('change', renderAdminStudents);
+
+    function loginAdmin() {
+      const pin = document.getElementById('pin-input').value.trim();
+      if (!pin) return showToast('กรุณากรอกรหัส PIN', false);
+      const btn = document.getElementById('btn-login');
+      btn.disabled = true; btn.innerText = 'กำลังตรวจสอบ...';
+      callApi('verifyAdminPin', { pin: pin }, 'POST')
+        .then(res => {
+          btn.disabled = false; btn.innerText = 'เข้าสู่ระบบผู้ดูแล';
+          if (res && res.success) {
+            currentPin = pin;
+            sessionStorage.setItem('helmet_admin_pin', pin);
+            document.getElementById('pin-gate').classList.add('hidden');
+            document.getElementById('admin-panel').classList.remove('hidden');
+            document.getElementById('sb-logout-btn').classList.remove('hidden');
+            switchAdminTab('students');
+            loadAdminOverview();
+          } else {
+            showToast((res && res.error) || 'รหัส PIN ไม่ถูกต้อง', false);
+          }
+        })
+        .catch(err => { btn.disabled = false; btn.innerText = 'เข้าสู่ระบบผู้ดูแล'; showToast('เกิดข้อผิดพลาด: ' + err.message, false); });
+    }
+
+    function logoutAdmin() {
+      currentPin = '';
+      sessionStorage.removeItem('helmet_admin_pin');
+      document.getElementById('pin-input').value = '';
+      document.getElementById('admin-panel').classList.add('hidden');
+      document.getElementById('sb-logout-btn').classList.add('hidden');
+      document.getElementById('pin-gate').classList.remove('hidden');
+    }
+
+    function switchAdminTab(tab) {
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.className = 'tab-btn px-4 py-2 rounded-xl text-xs font-heading font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 transition';
+      });
+      document.getElementById('tab-btn-' + tab).className = 'tab-btn px-4 py-2 rounded-xl text-xs font-heading font-semibold bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm transition';
+    }
+
+    function loadAdminOverview() {
+      callApi('getAdminOverview', { pin: currentPin }, 'POST')
+        .then(res => {
+          if (!res || !res.success) return showToast((res && res.error) || 'โหลดข้อมูลไม่สำเร็จ', false);
+          adminData = res;
+          setSchoolNameUI(res.settings.schoolName);
+          document.getElementById('cnt-students').innerText = res.counts.students.toLocaleString('th-TH');
+          document.getElementById('cnt-logs').innerText = res.counts.scanLogs.toLocaleString('th-TH');
+          document.getElementById('cnt-summaries').innerText = res.counts.dailySummaries.toLocaleString('th-TH');
+
+          const clsSel = document.getElementById('stu-class-filter');
+          const prev = clsSel.value;
+          clsSel.innerHTML = '<option value="all">ทุกชั้น</option>' + res.classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+          if (res.classes.includes(prev)) clsSel.value = prev;
+
+          document.getElementById('set-school').value = res.settings.schoolName;
+          document.getElementById('set-token').value = res.settings.telegramToken;
+          document.getElementById('set-chatid').value = res.settings.telegramChatId;
+          document.getElementById('set-notify').value = res.settings.notifyTime;
+          document.getElementById('set-summary').value = res.settings.summaryTime;
+          document.getElementById('set-early').value = res.settings.earlyCutoff;
+          document.getElementById('set-late').value = res.settings.lateCutoff;
+          document.getElementById('set-pin').value = res.settings.adminPin;
+
+          renderAdminStudents();
+          renderTriggers(res.triggers || []);
+          renderSummaries(res.dailySummaries || []);
+        })
+        .catch(err => showToast('เกิดข้อผิดพลาด: ' + err.message, false));
+    }
+
+    function renderAdminStudents() {
+      if (!adminData) return;
+      const q = document.getElementById('stu-search').value.trim().toLowerCase();
+      const cls = document.getElementById('stu-class-filter').value;
+      const list = adminData.students.filter(s => {
+        const full = (s.firstName + ' ' + s.lastName).toLowerCase();
+        return (!q || full.includes(q) || s.id.toLowerCase().includes(q) || s.class.toLowerCase().includes(q)) && (cls === 'all' || s.class === cls);
+      });
+      const tbody = document.getElementById('admin-stu-tbody');
+      if (!list.length) { tbody.innerHTML = '<tr><td colspan="5" class="py-10 text-center text-slate-400">ไม่พบข้อมูลนักเรียน</td></tr>'; return; }
+      tbody.innerHTML = list.map(s => `
+        <tr class="hover:brightness-95 transition">
+          <td class="py-2.5 px-3 text-center font-heading font-semibold bg-blue-50/50 dark:bg-blue-950/20">${escapeHtml(s.id)}</td>
+          <td class="py-2.5 px-3 font-semibold bg-pink-50/50 dark:bg-pink-950/20">${escapeHtml(s.firstName + ' ' + s.lastName)}</td>
+          <td class="py-2.5 px-3 text-center bg-emerald-50/50 dark:bg-emerald-950/20">${escapeHtml(s.class)}</td>
+          <td class="py-2.5 px-3 text-center font-mono text-xs bg-purple-50/50 dark:bg-purple-950/20">${escapeHtml(s.qrData)}</td>
+          <td class="py-2.5 px-3 text-center bg-amber-50/50 dark:bg-amber-950/20 whitespace-nowrap">
+            <button class="btn-edit px-2.5 py-1 rounded-lg bg-sky-100 text-sky-700 hover:bg-sky-200 text-xs font-semibold mr-1" data-id="${escapeHtml(s.id)}">แก้ไข</button>
+            <button class="btn-del px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 text-xs font-semibold" data-id="${escapeHtml(s.id)}">ลบ</button>
+          </td>
+        </tr>`).join('');
+      tbody.querySelectorAll('.btn-edit').forEach(b => b.addEventListener('click', () => {
+        const stu = adminData.students.find(x => x.id === b.getAttribute('data-id'));
+        if (stu) openStudentModal(stu);
+      }));
+      tbody.querySelectorAll('.btn-del').forEach(b => b.addEventListener('click', () => deleteStudentById(b.getAttribute('data-id'))));
+    }
+
+    function openStudentModal(stu) {
+      document.getElementById('stu-modal-title').innerText = stu ? 'แก้ไขข้อมูลนักเรียน' : 'เพิ่มนักเรียนใหม่';
+      document.getElementById('m-orig-id').value = stu ? stu.id : '';
+      document.getElementById('m-id').value = stu ? stu.id : '';
+      document.getElementById('m-first').value = stu ? stu.firstName : '';
+      document.getElementById('m-last').value = stu ? stu.lastName : '';
+      document.getElementById('m-class').value = stu ? stu.class : '';
+      document.getElementById('m-qr').value = stu ? stu.qrData : '';
+      const m = document.getElementById('stu-modal'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeStudentModal() { const m = document.getElementById('stu-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function submitStudentModal() {
+      const student = {
+        originalId: document.getElementById('m-orig-id').value.trim(),
+        id: document.getElementById('m-id').value.trim(),
+        firstName: document.getElementById('m-first').value.trim(),
+        lastName: document.getElementById('m-last').value.trim(),
+        class: document.getElementById('m-class').value.trim(),
+        qrData: document.getElementById('m-qr').value.trim()
+      };
+      callApi('saveStudent', { pin: currentPin, student: student }, 'POST')
+        .then(res => { showToast(res.success ? res.message : res.error, res.success); if (res.success) { closeStudentModal(); loadAdminOverview(); } })
+        .catch(err => showToast('เกิดข้อผิดพลาด: ' + err.message, false));
+    }
+    function deleteStudentById(id) {
+      if (!confirm('ยืนยันการลบนักเรียนรหัส ' + id + ' ออกจากระบบ?')) return;
+      callApi('deleteStudent', { pin: currentPin, studentId: id }, 'POST')
+        .then(res => { showToast(res.success ? res.message : res.error, res.success); if (res.success) loadAdminOverview(); })
+        .catch(err => showToast('เกิดข้อผิดพลาด: ' + err.message, false));
+    }
+    function openBulkModal() { const m = document.getElementById('bulk-modal'); m.classList.remove('hidden'); m.classList.add('flex'); }
+    function closeBulkModal() { const m = document.getElementById('bulk-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function submitBulkImport() {
+      const rawText = document.getElementById('bulk-text').value;
+      callApi('bulkImportStudents', { pin: currentPin, rawText: rawText }, 'POST')
+        .then(res => { showToast(res.success ? res.message : res.error, res.success); if (res.success) { document.getElementById('bulk-text').value = ''; closeBulkModal(); loadAdminOverview(); } })
+        .catch(err => showToast('เกิดข้อผิดพลาด: ' + err.message, false));
+    }
+
+    function toggleTokenMask() { const el = document.getElementById('set-token'); el.type = el.type === 'password' ? 'text' : 'password'; }
+    function saveSettings() {
+      const settings = {
+        schoolName: document.getElementById('set-school').value,
+        telegramToken: document.getElementById('set-token').value,
+        telegramChatId: document.getElementById('set-chatid').value,
+        notifyTime: document.getElementById('set-notify').value,
+        summaryTime: document.getElementById('set-summary').value,
+        earlyCutoff: document.getElementById('set-early').value,
+        lateCutoff: document.getElementById('set-late').value,
+        adminPin: document.getElementById('set-pin').value
+      };
+      callApi('saveSettingsFromWeb', { pin: currentPin, settings: settings }, 'POST')
+        .then(res => {
+          showToast(res.success ? res.message : res.error, res.success);
+          if (res.success && res.newPin) { currentPin = res.newPin; sessionStorage.setItem('helmet_admin_pin', currentPin); loadAdminOverview(); }
+        })
+        .catch(err => showToast('เกิดข้อผิดพลาด: ' + err.message, false));
+    }
+    function testTelegram() {
+      showToast('กำลังส่งข้อความทดสอบ...', true);
+      callApi('sendTestTelegramFromWeb', { pin: currentPin }, 'POST')
+        .then(res => showToast(res.success ? res.message : res.error, res.success))
+        .catch(err => showToast('เกิดข้อผิดพลาด: ' + err.message, false));
+    }
+    function renderTriggers(list) {
+      const box = document.getElementById('triggers-list');
+      if (!list.length) { box.innerHTML = '<p class="text-slate-400">ยังไม่มีการตั้งเวลาอัตโนมัติที่เปิดใช้งาน</p>'; return; }
+      box.innerHTML = list.map(t => `<div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 font-heading font-semibold"><span>✅</span><span>${escapeHtml(t.label)}</span></div>`).join('');
+    }
+    function manageTrigger(action) {
+      const apiAction = action === 'telegram' ? 'setupTelegramTriggerFromWeb' : (action === 'summary' ? 'setupDailySummaryTriggerFromWeb' : 'clearAllTriggersFromWeb');
+      callApi(apiAction, { pin: currentPin }, 'POST')
+        .then(res => { showToast(res.success ? res.message : res.error, res.success); if (res.triggers) renderTriggers(res.triggers); })
+        .catch(err => showToast('เกิดข้อผิดพลาด: ' + err.message, false));
+    }
+    function renderSummaries(list) {
+      const tbody = document.getElementById('summary-tbody');
+      if (!list.length) { tbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-slate-400">ยังไม่มีประวัติสรุปรายวัน</td></tr>'; return; }
+      tbody.innerHTML = list.map(d => `
+        <tr>
+          <td class="py-2.5 px-3 bg-blue-50/50 dark:bg-blue-950/20 font-semibold">${escapeHtml(d.dateIso)}<div class="text-[10px] text-slate-400">${escapeHtml(d.thaiDate)}</div></td>
+          <td class="py-2.5 px-3 text-center font-heading font-semibold bg-emerald-50/50 dark:bg-emerald-950/20">${d.scanned} / ${d.total}</td>
+          <td class="py-2.5 px-3 text-center font-heading font-bold bg-amber-50/50 dark:bg-amber-950/20">${d.percentage}%</td>
+          <td class="py-2.5 px-3 text-center bg-pink-50/50 dark:bg-pink-950/20">${d.early} / ${d.normal} / ${d.late}</td>
+          <td class="py-2.5 px-3 text-center bg-purple-50/50 dark:bg-purple-950/20">${escapeHtml(d.peakTime)}</td>
+          <td class="py-2.5 px-3 text-center text-[11px] bg-cyan-50/50 dark:bg-cyan-950/20">${escapeHtml(d.savedAt)}</td>
+        </tr>`).join('');
+    }
+    function saveTodaySummary() {
+      callApi('saveDailySummaryFromWeb', { pin: currentPin, date: '' }, 'POST')
+        .then(res => { showToast(res.success ? res.message : res.error, res.success); if (res.success) loadAdminOverview(); })
+        .catch(err => showToast('เกิดข้อผิดพลาด: ' + err.message, false));
+    }
+    function exportSummariesCSV() {
+      if (!adminData || !adminData.dailySummaries.length) return showToast('ยังไม่มีข้อมูลสรุปสำหรับ Export', false);
+      const head = ['วันที่ ISO', 'วันที่ (ไทย)', 'ทั้งหมด', 'สแกนแล้ว', 'ยังไม่สแกน', 'ร้อยละ', 'มาเช้า', 'ปกติ', 'มาสาย', 'Peak Time', 'บันทึกเมื่อ'].map(csvCell).join(',');
+      const rows = adminData.dailySummaries.map(d => [d.dateIso, d.thaiDate, d.total, d.scanned, d.pending, d.percentage, d.early, d.normal, d.late, d.peakTime, d.savedAt].map(csvCell).join(','));
+      const blob = new Blob(['\uFEFF' + head + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'DailySummary_หมวกนิรภัย.csv'; a.click();
+    }
+    function clearTodayLogs() {
+      if (!confirm('ยืนยันล้างข้อมูลการสแกนของวันนี้ทั้งหมด?')) return;
+      callApi('clearTodayLogFromWeb', { pin: currentPin }, 'POST')
+        .then(res => { showToast(res.success ? res.message : res.error, res.success); if (res.success) loadAdminOverview(); })
+        .catch(err => showToast('เกิดข้อผิดพลาด: ' + err.message, false));
+    }
+    function clearAllLogs() {
+      const word = document.getElementById('confirm-delete-word').value.trim();
+      callApi('clearAllLogFromWeb', { pin: currentPin, confirmWord: word }, 'POST')
+        .then(res => { showToast(res.success ? res.message : res.error, res.success); if (res.success) { document.getElementById('confirm-delete-word').value = ''; loadAdminOverview(); } })
+        .catch(err => showToast('เกิดข้อผิดพลาด: ' + err.message, false));
+    }
+
+    // =========================================================================
+    // App Init (Default: QR Code Scanner First)
+    // =========================================================================
     window.addEventListener('load', () => {
+      const params = new URLSearchParams(window.location.search);
+      const apiParam = params.get('api');
+      if (apiParam && /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(apiParam)) {
+        localStorage.setItem('helmet_gas_api_url', apiParam);
+      }
       syncThemeUI();
-      loadMiniStats();
-      document.getElementById('manual-id').focus();
+      updateApiStatusBadge();
+
+      const pageParam = (params.get('page') || window.location.hash.replace('#', '') || 'scanner').toLowerCase();
+      navigateView(VIEW_TITLES[pageParam] ? pageParam : 'scanner');
+
+      setInterval(() => {
+        if (currentView === 'dashboard' && currentDashData && selectedDateIso === currentDashData.todayIso) {
+          fetchDashboard(true);
+        }
+      }, 120000);
     });
   </script>
 </body>
