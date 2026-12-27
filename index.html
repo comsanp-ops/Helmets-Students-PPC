@@ -84,26 +84,56 @@
     .theme-chip.active-chip { outline: 2px solid #38bdf8; outline-offset: 2px; transform: scale(1.06); }
     .portal-tab.active-portal { box-shadow: 0 8px 20px -4px rgba(0,0,0,0.25); outline: 2px solid #fff; transform: translateY(-1px); }
 
-    /* QR Sticker Card */
+    /* QR Sticker Card (Minimal High-Contrast Style matching reference) */
     .sticker-card {
       break-inside: avoid;
       page-break-inside: avoid;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      background: #fff;
-      color: #0f172a;
-      border: 1.5px dashed #94a3b8;
-      border-radius: 12px;
+      justify-content: flex-start;
+      background: #ffffff;
+      color: #182012;
+      border: 1.5px dashed #cfd9c2;
+      border-radius: 18px;
       text-align: center;
+      box-shadow: 0 2px 10px rgba(30, 38, 24, 0.04);
+      overflow: hidden;
     }
-    .qr-mount canvas, .qr-mount img { margin: 0 auto !important; display: block !important; }
+    .qr-mount {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+    }
+    .qr-mount canvas, .qr-mount img {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: contain !important;
+      margin: 0 auto !important;
+      display: block !important;
+      image-rendering: pixelated;
+    }
+    .qr-stu-name { color: #182012; line-height: 1.28; }
+    .qr-stu-class { color: #6f8054; line-height: 1.25; }
+    .qr-stu-id { color: #9ca3af; line-height: 1.25; letter-spacing: 0.01em; }
+
+    /* Responsive Mobile Bottom Navigation Bar */
+    .mobile-bottom-nav {
+      padding-bottom: max(0.4rem, env(safe-area-inset-bottom));
+    }
+    .mbn-btn { color: #64748b; }
+    html.dark .mbn-btn { color: #94a3b8; }
+    .mbn-btn.active { color: #0284c7; }
+    html.dark .mbn-btn.active { color: #38bdf8; }
+    .mbn-btn.active .mbn-icon-wrap { background: rgba(14, 165, 233, 0.14); transform: translateY(-1px); }
 
     /* Dual A4 Print Isolation (Official Report vs QR Stickers) */
     #printable-report { display: none; }
     @media print {
-      @page { size: A4 portrait; margin: 10mm; }
+      @page { size: A4 portrait; margin: 8mm; }
       html, body { background: #fff !important; color: #000 !important; margin: 0 !important; padding: 0 !important; }
       .no-print { display: none !important; }
       body.print-report #app-shell { display: none !important; }
@@ -116,15 +146,25 @@
       body.print-stickers .app-sidebar,
       body.print-stickers .top-sidebar-header,
       body.print-stickers .portal-banner,
+      body.print-stickers .mobile-bottom-nav,
       body.print-stickers footer,
       body.print-stickers #view-scanner,
       body.print-stickers #view-dashboard,
-      body.print-stickers #view-admin,
+      body.print-stickers #pin-gate,
+      body.print-stickers #admin-overview-cards,
+      body.print-stickers #admin-tabs-bar,
+      body.print-stickers #tab-students,
+      body.print-stickers #tab-settings,
+      body.print-stickers #tab-summary,
+      body.print-stickers #tab-maintenance,
       body.print-stickers #qr-controls-panel { display: none !important; }
       body.print-stickers .main-column { padding-left: 0 !important; }
-      body.print-stickers #view-qrcode { display: block !important; }
-      body.print-stickers #print-wrapper { box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
-      body.print-stickers #sticker-grid { gap: 6px !important; }
+      body.print-stickers #view-admin { display: block !important; padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
+      body.print-stickers #admin-panel { display: block !important; margin: 0 !important; }
+      body.print-stickers #tab-qrcode { display: block !important; margin: 0 !important; }
+      body.print-stickers #print-wrapper { box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: 100% !important; background: #fff !important; border: none !important; }
+      body.print-stickers #sticker-grid { gap: 7px !important; }
+      body.print-stickers .sticker-card { box-shadow: none !important; border: 1.2px dashed #cfd9c2 !important; border-radius: 14px !important; }
     }
   </style>
 </head>
@@ -167,11 +207,6 @@
                   class="sb-link w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-heading transition">
             <span class="sb-icon w-8 h-8 rounded-lg flex items-center justify-center text-base">📊</span>
             <span>Dashboard สถิติ</span>
-          </button>
-          <button onclick="navigateView('qrcode')" data-nav="qrcode"
-                  class="sb-link w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-heading transition">
-            <span class="sb-icon w-8 h-8 rounded-lg flex items-center justify-center text-base">🖨️</span>
-            <span>พิมพ์สติกเกอร์ QR</span>
           </button>
           <button onclick="navigateView('admin')" data-nav="admin"
                   class="sb-link w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-heading transition">
@@ -267,7 +302,6 @@
         <div class="max-w-6xl mx-auto px-4 -mt-5 mb-2 flex flex-wrap justify-center gap-2">
           <button onclick="navigateView('scanner')" data-portal-nav="scanner" class="portal-tab active-portal px-5 py-2.5 rounded-full text-xs font-heading font-bold bg-gradient-to-r from-sky-500 to-blue-600 text-white transition">📷 สแกนหมวก</button>
           <button onclick="navigateView('dashboard')" data-portal-nav="dashboard" class="portal-tab px-5 py-2.5 rounded-full text-xs font-heading font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">📊 Dashboard สถิติ</button>
-          <button onclick="navigateView('qrcode')" data-portal-nav="qrcode" class="portal-tab px-5 py-2.5 rounded-full text-xs font-heading font-bold bg-pink-600 hover:bg-pink-700 text-white transition">🖨️ พิมพ์สติกเกอร์ QR</button>
           <button onclick="navigateView('admin')" data-portal-nav="admin" class="portal-tab px-5 py-2.5 rounded-full text-xs font-heading font-bold bg-amber-500 hover:bg-amber-600 text-white transition">⚙️ จัดการระบบ</button>
         </div>
       </section>
@@ -282,91 +316,91 @@
       </div>
 
       <!-- ================= VIEW 1: QR CODE SCANNER (หน้าแรก) ================= -->
-      <main id="view-scanner" class="app-view flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-5">
+      <main id="view-scanner" class="app-view flex-1 max-w-6xl w-full mx-auto p-3 sm:p-5 lg:p-8 pb-24 sm:pb-6 space-y-4 sm:space-y-5">
 
-        <!-- Gradient KPI Row -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-          <div class="relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-lg">
-            <div class="absolute -right-3 -bottom-3 w-16 h-16 rounded-full bg-white/10"></div>
-            <div class="absolute right-3 bottom-1 text-5xl opacity-20 select-none">👥</div>
-            <p class="text-xs text-blue-100 font-heading">นักเรียนทั้งหมด</p>
-            <p id="mini-total" class="text-3xl font-extrabold font-heading mt-0.5">-</p>
+        <!-- Gradient KPI Row (Compact 3-column above the fold on mobile) -->
+        <div class="grid grid-cols-3 gap-2 sm:gap-4">
+          <div class="relative overflow-hidden rounded-2xl p-3 sm:p-4 lg:p-5 bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-lg">
+            <div class="absolute -right-3 -bottom-3 w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-white/10"></div>
+            <div class="absolute right-2 bottom-1 text-3xl sm:text-4xl lg:text-5xl opacity-20 select-none">👥</div>
+            <p class="text-[11px] sm:text-xs lg:text-sm text-blue-100 font-heading truncate">ทั้งหมด</p>
+            <p id="mini-total" class="text-xl sm:text-3xl lg:text-4xl font-extrabold font-heading mt-0.5 tabular-nums">-</p>
           </div>
-          <div class="relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg">
-            <div class="absolute -right-3 -bottom-3 w-16 h-16 rounded-full bg-white/10"></div>
-            <div class="absolute right-3 bottom-1 text-5xl opacity-20 select-none">✅</div>
-            <p class="text-xs text-emerald-100 font-heading">สแกนแล้ววันนี้</p>
-            <div class="flex items-baseline gap-2 mt-0.5">
-              <p id="mini-scanned" class="text-3xl font-extrabold font-heading">-</p>
-              <span id="mini-percent" class="text-xs bg-white/20 px-2.5 py-0.5 rounded-full font-heading font-bold">0%</span>
+          <div class="relative overflow-hidden rounded-2xl p-3 sm:p-4 lg:p-5 bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg">
+            <div class="absolute -right-3 -bottom-3 w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-white/10"></div>
+            <div class="absolute right-2 bottom-1 text-3xl sm:text-4xl lg:text-5xl opacity-20 select-none">✅</div>
+            <p class="text-[11px] sm:text-xs lg:text-sm text-emerald-100 font-heading truncate">สแกนแล้ว</p>
+            <div class="flex flex-wrap items-baseline gap-1 sm:gap-2 mt-0.5">
+              <p id="mini-scanned" class="text-xl sm:text-3xl lg:text-4xl font-extrabold font-heading tabular-nums">-</p>
+              <span id="mini-percent" class="text-[10px] sm:text-xs bg-white/20 px-1.5 sm:px-2.5 py-0.5 rounded-full font-heading font-bold">0%</span>
             </div>
           </div>
-          <div class="relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-lg">
-            <div class="absolute -right-3 -bottom-3 w-16 h-16 rounded-full bg-white/10"></div>
-            <div class="absolute right-3 bottom-1 text-5xl opacity-20 select-none">⏳</div>
-            <p class="text-xs text-rose-100 font-heading">ยังไม่สแกน</p>
-            <p id="mini-pending" class="text-3xl font-extrabold font-heading mt-0.5">-</p>
+          <div class="relative overflow-hidden rounded-2xl p-3 sm:p-4 lg:p-5 bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-lg">
+            <div class="absolute -right-3 -bottom-3 w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-white/10"></div>
+            <div class="absolute right-2 bottom-1 text-3xl sm:text-4xl lg:text-5xl opacity-20 select-none">⏳</div>
+            <p class="text-[11px] sm:text-xs lg:text-sm text-rose-100 font-heading truncate">ยังไม่สแกน</p>
+            <p id="mini-pending" class="text-xl sm:text-3xl lg:text-4xl font-extrabold font-heading mt-0.5 tabular-nums">-</p>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-4 sm:gap-5">
           <!-- Left: Scanner Card -->
           <div class="lg:col-span-3 space-y-4">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-sky-500 p-5">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-sky-500 p-4 sm:p-5 lg:p-6">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-4">
                 <div>
-                  <h2 class="text-lg font-bold text-slate-900 dark:text-white">สแกน QR Code หมวกนิรภัย</h2>
-                  <p class="text-xs text-slate-500 dark:text-slate-400">เปิดกล้องสแกนได้ทันที ถ่ายรูป หรือพิมพ์/ยิงรหัสนักเรียน</p>
+                  <h2 class="text-base sm:text-lg lg:text-xl font-bold text-slate-900 dark:text-white">สแกน QR Code หมวกนิรภัย</h2>
+                  <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">เปิดกล้องสแกนได้ทันที ถ่ายรูป หรือพิมพ์/ยิงรหัสนักเรียน</p>
                 </div>
-                <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-sky-50 dark:bg-sky-900/30 border border-sky-200 dark:border-sky-800 cursor-pointer select-none whitespace-nowrap self-start sm:self-auto">
+                <label class="inline-flex items-center gap-2 px-3.5 py-2.5 min-h-[42px] rounded-xl bg-sky-50 dark:bg-sky-900/30 border border-sky-200 dark:border-sky-800 cursor-pointer select-none whitespace-nowrap self-start sm:self-auto">
                   <input type="checkbox" id="continuous-mode" class="w-4 h-4 accent-sky-600 rounded">
-                  <span class="text-xs font-heading font-semibold text-sky-800 dark:text-sky-200">⚡ สแกนต่อเนื่อง</span>
+                  <span class="text-xs sm:text-sm font-heading font-semibold text-sky-800 dark:text-sky-200">⚡ สแกนต่อเนื่อง</span>
                 </label>
               </div>
 
               <!-- Inline Camera Container -->
               <div id="inline-camera-box" class="hidden mb-4">
                 <div class="relative bg-slate-950 rounded-2xl p-2 shadow-inner">
-                  <div id="inline-reader" class="w-full min-h-[260px]"></div>
-                  <div id="scan-status-pill" class="absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-black/70 text-white text-xs font-heading backdrop-blur-sm whitespace-nowrap">
+                  <div id="inline-reader" class="w-full min-h-[260px] sm:min-h-[300px]"></div>
+                  <div id="scan-status-pill" class="absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-black/70 text-white text-xs sm:text-sm font-heading backdrop-blur-sm whitespace-nowrap">
                     📸 กำลังหันหากล้อง QR Code...
                   </div>
                 </div>
-                <div class="flex justify-center mt-2">
-                  <button onclick="stopInlineCamera()" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold shadow-sm transition">
+                <div class="flex justify-center mt-2.5">
+                  <button onclick="stopInlineCamera()" class="min-h-[44px] px-5 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-sm font-semibold shadow-sm transition">
                     ⏹️ ปิดกล้อง
                   </button>
                 </div>
               </div>
 
               <!-- Camera Buttons -->
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mb-4">
                 <button onclick="startInlineCamera()"
-                        class="py-3 px-3 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-semibold text-xs sm:text-sm shadow-md shadow-blue-500/20 flex items-center justify-center gap-2 transition">
-                  <span>📷</span> เปิดกล้องสแกนเลย
+                        class="min-h-[48px] sm:min-h-[44px] lg:min-h-[42px] py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-semibold text-sm shadow-md shadow-blue-500/20 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                  <span class="text-base">📷</span> เปิดกล้องสแกนเลย
                 </button>
                 <button onclick="triggerFileScan()"
-                        class="py-3 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-semibold text-xs sm:text-sm shadow-md shadow-emerald-500/20 flex items-center justify-center gap-2 transition">
-                  <span>🖼️</span> ถ่ายภาพ/เลือกรูป
+                        class="min-h-[48px] sm:min-h-[44px] lg:min-h-[42px] py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-semibold text-sm shadow-md shadow-emerald-500/20 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                  <span class="text-base">🖼️</span> ถ่ายภาพ/เลือกรูป
                 </button>
                 <button onclick="startPopupScanner()"
-                        class="py-3 px-3 rounded-xl bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700 text-white font-semibold text-xs sm:text-sm shadow-md shadow-purple-500/20 flex items-center justify-center gap-2 transition">
-                  <span>🪟</span> เปิดกล้อง Popup
+                        class="min-h-[48px] sm:min-h-[44px] lg:min-h-[42px] py-3 px-4 rounded-xl bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700 text-white font-semibold text-sm shadow-md shadow-purple-500/20 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                  <span class="text-base">🪟</span> เปิดกล้อง Popup
                 </button>
               </div>
               <input type="file" id="qr-file-input" accept="image/*" capture="environment" class="hidden" onchange="handleFileScan(event)">
               <div id="file-reader-hidden" class="hidden"></div>
 
-              <!-- Manual / Barcode Input -->
+              <!-- Manual / Barcode Input (16px on mobile prevents iOS Safari auto-zoom) -->
               <div class="border-t border-dashed border-slate-200 dark:border-slate-700 pt-4">
-                <label for="manual-id" class="block text-xs font-heading font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                <label for="manual-id" class="block text-xs sm:text-sm font-heading font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
                   ⌨️ พิมพ์รหัสนักเรียน หรือยิงเครื่องอ่าน QR/Barcode (กด Enter ได้ทันที)
                 </label>
                 <div class="flex gap-2">
                   <input type="text" id="manual-id" placeholder="เช่น 69001" autocomplete="off"
-                         class="flex-1 bg-sky-50/70 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-sky-400">
+                         class="flex-1 min-h-[48px] sm:min-h-[44px] lg:min-h-[42px] bg-sky-50/70 dark:bg-slate-800 border border-sky-200 dark:border-slate-700 text-slate-900 dark:text-white text-base sm:text-sm rounded-xl px-4 py-2.5 outline-none focus:ring-2 focus:ring-sky-400">
                   <button onclick="submitManualScan()" id="btn-manual-submit"
-                          class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl text-sm font-semibold shadow-sm transition whitespace-nowrap">
+                          class="min-h-[48px] sm:min-h-[44px] lg:min-h-[42px] bg-blue-600 hover:bg-blue-700 text-white px-5 sm:px-6 py-2.5 rounded-xl text-sm font-semibold shadow-sm transition whitespace-nowrap active:scale-[0.98]">
                     บันทึก
                   </button>
                 </div>
@@ -407,85 +441,79 @@
           </div>
 
           <!-- Right: Recent Scans -->
-          <div class="lg:col-span-2 space-y-4">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-emerald-500 p-4">
+          <div class="lg:col-span-2">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-emerald-500 p-4 h-full">
               <div class="flex items-center justify-between mb-3">
                 <h3 class="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-1.5"><span>🕒</span> สแกนล่าสุดวันนี้</h3>
                 <button onclick="loadMiniStats()" class="text-xs font-heading font-semibold text-sky-600 dark:text-sky-400 hover:underline">รีเฟรช</button>
               </div>
-              <div id="recent-list" class="space-y-2 max-h-[420px] overflow-y-auto">
+              <div id="recent-list" class="space-y-2 max-h-[500px] overflow-y-auto">
                 <p class="text-xs text-slate-400 text-center py-8">กำลังโหลดข้อมูลล่าสุด...</p>
               </div>
-            </div>
-
-            <div class="bg-amber-50 dark:bg-amber-900/20 border-l-4 border-amber-500 rounded-2xl p-4 text-xs text-amber-900 dark:text-amber-200 space-y-1.5">
-              <p class="font-heading font-bold">💡 ทิปการใช้งานรวดเร็ว</p>
-              <p>• เปิด <b>"⚡ สแกนต่อเนื่อง"</b> เพื่อยิง QR หมวกนักเรียนหลายคนติดกันได้โดยไม่ต้องปิดกล้อง</p>
-              <p>• หากเปิดผ่าน LINE แล้วกล้องไม่ขึ้น ให้กดจุด 3 จุด → <b>"เปิดในเบราว์เซอร์เริ่มต้น"</b> หรือกด <b>"ถ่ายภาพ/เลือกรูป"</b></p>
             </div>
           </div>
         </div>
       </main>
 
       <!-- ================= VIEW 2: DASHBOARD ================= -->
-      <main id="view-dashboard" class="app-view hidden flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-5">
+      <main id="view-dashboard" class="app-view hidden flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 lg:p-8 pb-24 sm:pb-6 space-y-4 sm:space-y-5">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
             <div class="flex items-center flex-wrap gap-2">
-              <h2 class="text-xl font-bold text-slate-900 dark:text-white">สรุปสถิติประจำวัน</h2>
+              <h2 class="text-lg sm:text-xl lg:text-2xl font-bold text-slate-900 dark:text-white">สรุปสถิติประจำวัน</h2>
               <span id="badge-100" class="hidden px-2.5 py-0.5 rounded-full text-xs font-heading font-bold bg-amber-100 text-amber-800 border border-amber-300">⭐ 100% Morning Star!</span>
             </div>
             <p id="current-date" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
               <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> กำลังโหลดข้อมูล...
             </p>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <select id="date-select" onchange="onDateChange()" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-heading font-semibold px-3 py-2 rounded-xl outline-none focus:ring-2 focus:ring-sky-400">
+          <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+            <select id="date-select" onchange="onDateChange()" class="col-span-2 sm:col-span-1 min-h-[44px] sm:min-h-[40px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm sm:text-xs font-heading font-semibold px-3 py-2 rounded-xl outline-none focus:ring-2 focus:ring-sky-400">
               <option value="">📅 วันนี้</option>
             </select>
-            <button onclick="sendTelegram()" id="btn-telegram" class="px-3.5 py-2 rounded-xl bg-[#0088cc] hover:bg-[#0077b5] text-white text-xs font-semibold shadow-sm transition">📤 ส่ง Telegram</button>
-            <button onclick="exportToCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">📥 Export CSV</button>
-            <button onclick="printDailyReport()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm transition">🖨️ พิมพ์รายงาน A4</button>
-            <button onclick="fetchDashboard(false)" class="px-3 py-2 rounded-xl bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 text-xs font-semibold transition">🔄 รีเฟรช</button>
+            <button onclick="sendTelegram()" id="btn-telegram" class="min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl bg-[#0088cc] hover:bg-[#0077b5] text-white text-xs sm:text-sm font-semibold shadow-sm transition">📤 ส่ง Telegram</button>
+            <button onclick="exportToCSV()" class="min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">📥 Export CSV</button>
+            <button onclick="printDailyReport()" class="min-h-[44px] sm:min-h-[40px] px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">🖨️ พิมพ์ A4</button>
+            <button onclick="fetchDashboard(false)" class="min-h-[44px] sm:min-h-[40px] px-3 py-2 rounded-xl bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 text-xs sm:text-sm font-semibold transition">🔄 รีเฟรช</button>
           </div>
         </div>
 
         <!-- 5 Vibrant Gradient KPI Cards -->
-        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-          <div class="relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-lg">
-            <div class="absolute right-2 bottom-1 text-5xl opacity-20 select-none">👥</div>
-            <p class="text-xs text-blue-100 font-heading">นักเรียนทั้งหมด</p>
-            <p id="stat-total" class="text-3xl font-extrabold font-heading mt-1">-</p>
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
+          <div class="relative overflow-hidden rounded-2xl p-3.5 sm:p-4 lg:p-5 bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-lg">
+            <div class="absolute right-2 bottom-1 text-3xl sm:text-4xl lg:text-5xl opacity-20 select-none">👥</div>
+            <p class="text-[11px] sm:text-xs text-blue-100 font-heading">นักเรียนทั้งหมด</p>
+            <p id="stat-total" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold font-heading mt-1 tabular-nums">-</p>
           </div>
-          <div class="relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg">
-            <div class="absolute right-2 bottom-1 text-5xl opacity-20 select-none">✅</div>
-            <p class="text-xs text-emerald-100 font-heading">สแกนแล้ว</p>
-            <p id="stat-scanned" class="text-3xl font-extrabold font-heading mt-1">-</p>
+          <div class="relative overflow-hidden rounded-2xl p-3.5 sm:p-4 lg:p-5 bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg">
+            <div class="absolute right-2 bottom-1 text-3xl sm:text-4xl lg:text-5xl opacity-20 select-none">✅</div>
+            <p class="text-[11px] sm:text-xs text-emerald-100 font-heading">สแกนแล้ว</p>
+            <p id="stat-scanned" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold font-heading mt-1 tabular-nums">-</p>
           </div>
-          <div class="relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-lg">
-            <div class="absolute right-2 bottom-1 text-5xl opacity-20 select-none">❌</div>
-            <p class="text-xs text-rose-100 font-heading">ยังไม่สแกน</p>
-            <p id="stat-pending" class="text-3xl font-extrabold font-heading mt-1">-</p>
+          <div class="relative overflow-hidden rounded-2xl p-3.5 sm:p-4 lg:p-5 bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-lg">
+            <div class="absolute right-2 bottom-1 text-3xl sm:text-4xl lg:text-5xl opacity-20 select-none">❌</div>
+            <p class="text-[11px] sm:text-xs text-rose-100 font-heading">ยังไม่สแกน</p>
+            <p id="stat-pending" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold font-heading mt-1 tabular-nums">-</p>
           </div>
-          <div class="relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-lg">
-            <div class="absolute right-2 bottom-1 text-5xl opacity-20 select-none">🔥</div>
-            <p class="text-xs text-amber-100 font-heading">สแกนต่อเนื่อง</p>
-            <p id="stat-streak" class="text-3xl font-extrabold font-heading mt-1">- วัน</p>
-            <p id="stat-perfect-streak" class="text-[10px] text-amber-100 mt-0.5">ครบ 100% ต่อเนื่อง: - วัน</p>
+          <div class="relative overflow-hidden rounded-2xl p-3.5 sm:p-4 lg:p-5 bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-lg">
+            <div class="absolute right-2 bottom-1 text-3xl sm:text-4xl lg:text-5xl opacity-20 select-none">🔥</div>
+            <p class="text-[11px] sm:text-xs text-amber-100 font-heading">สแกนต่อเนื่อง</p>
+            <p id="stat-streak" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold font-heading mt-1 tabular-nums">- วัน</p>
+            <p id="stat-perfect-streak" class="text-[10px] sm:text-[11px] text-amber-100 mt-0.5">ครบ 100% ต่อเนื่อง: - วัน</p>
           </div>
-          <div class="col-span-2 lg:col-span-1 relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-violet-600 to-purple-600 text-white shadow-lg">
-            <div class="absolute right-2 bottom-1 text-5xl opacity-20 select-none">⚡</div>
-            <p class="text-xs text-purple-100 font-heading">ช่วงเวลามามากสุด</p>
-            <p id="stat-peak" class="text-xl font-extrabold font-heading mt-2">-</p>
-            <p id="stat-peak-count" class="text-[10px] text-purple-100 mt-0.5">-</p>
+          <div class="col-span-2 md:col-span-2 xl:col-span-1 relative overflow-hidden rounded-2xl p-3.5 sm:p-4 lg:p-5 bg-gradient-to-br from-violet-600 to-purple-600 text-white shadow-lg">
+            <div class="absolute right-2 bottom-1 text-3xl sm:text-4xl lg:text-5xl opacity-20 select-none">⚡</div>
+            <p class="text-[11px] sm:text-xs text-purple-100 font-heading">ช่วงเวลามามากสุด</p>
+            <p id="stat-peak" class="text-lg sm:text-xl lg:text-2xl font-extrabold font-heading mt-1.5">-</p>
+            <p id="stat-peak-count" class="text-[10px] sm:text-[11px] text-purple-100 mt-0.5">-</p>
           </div>
         </div>
 
         <!-- Progress Bar with Bus Mascot -->
         <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-l-4 border-sky-500 p-4">
           <div class="flex items-center justify-between mb-3">
-            <h3 class="text-sm font-bold text-slate-800 dark:text-white">ความสำเร็จภาพรวมโรงเรียน</h3>
-            <span id="overall-percentage" class="text-sm font-extrabold font-heading text-blue-600 dark:text-sky-400">0%</span>
+            <h3 class="text-sm sm:text-base font-bold text-slate-800 dark:text-white">ความสำเร็จภาพรวมโรงเรียน</h3>
+            <span id="overall-percentage" class="text-sm sm:text-base font-extrabold font-heading text-blue-600 dark:text-sky-400">0%</span>
           </div>
           <div class="w-full h-4 bg-slate-200 dark:bg-slate-800 rounded-full relative mt-4 overflow-visible">
             <div id="overall-progress" class="progress-fill h-4 rounded-full bg-gradient-to-r from-blue-600 via-emerald-500 to-amber-500" style="width: 0%"></div>
@@ -494,31 +522,31 @@
         </div>
 
         <!-- Annotated Charts Grid -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-blue-500 p-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-blue-500 p-4 sm:p-5">
             <div class="flex items-center justify-between mb-3">
-              <h3 class="text-sm font-bold">📊 สถิติการสแกนแยกตามชั้นเรียน</h3>
-              <span class="text-[11px] text-slate-400 font-heading">ป้ายจำนวน + ร้อยละบนแท่ง</span>
+              <h3 class="text-sm sm:text-base font-bold">📊 สถิติการสแกนแยกตามชั้นเรียน</h3>
+              <span class="hidden sm:inline text-[11px] text-slate-400 font-heading">ป้ายจำนวน + ร้อยละบนแท่ง</span>
             </div>
-            <div class="relative h-72 w-full"><canvas id="classChart"></canvas></div>
+            <div class="relative h-60 sm:h-72 lg:h-80 w-full"><canvas id="classChart"></canvas></div>
           </div>
-          <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-pink-500 p-5">
-            <h3 class="text-sm font-bold mb-0.5">🕒 สัดส่วนช่วงเวลามาถึงโรงเรียน</h3>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-pink-500 p-4 sm:p-5">
+            <h3 class="text-sm sm:text-base font-bold mb-0.5">🕒 สัดส่วนช่วงเวลามาถึงโรงเรียน</h3>
             <p id="cutoff-note" class="text-xs text-slate-400 mb-3">เกณฑ์ตั้งค่าจากชีต Settings</p>
-            <div class="relative h-64 w-full flex items-center justify-center"><canvas id="timeChart"></canvas></div>
+            <div class="relative h-56 sm:h-64 lg:h-72 w-full flex items-center justify-center"><canvas id="timeChart"></canvas></div>
           </div>
         </div>
 
-        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-purple-500 p-5">
-          <h3 class="text-sm font-bold mb-4">📈 แนวโน้มร้อยละการสวมหมวกนิรภัยย้อนหลัง (14 วันล่าสุด)</h3>
-          <div class="relative h-60 w-full"><canvas id="trendChart"></canvas></div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-purple-500 p-4 sm:p-5">
+          <h3 class="text-sm sm:text-base font-bold mb-4">📈 แนวโน้มร้อยละการสวมหมวกนิรภัยย้อนหลัง (14 วันล่าสุด)</h3>
+          <div class="relative h-56 sm:h-64 lg:h-72 w-full"><canvas id="trendChart"></canvas></div>
         </div>
 
         <!-- Filters -->
-        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <input type="text" id="dash-search" placeholder="🔍 ค้นหารหัส หรือ ชื่อนักเรียน..." class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3.5 py-2.5 outline-none focus:ring-2 focus:ring-sky-400">
-          <select id="dash-class-filter" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-sky-400"><option value="all">🏫 ทุกชั้นเรียน</option></select>
-          <select id="dash-status-filter" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-sky-400">
+        <div class="bg-white dark:bg-slate-900 p-3.5 sm:p-4 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+          <input type="text" id="dash-search" placeholder="🔍 ค้นหารหัส หรือ ชื่อนักเรียน..." class="min-h-[44px] sm:min-h-[40px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-base sm:text-sm rounded-xl px-3.5 py-2 outline-none focus:ring-2 focus:ring-sky-400">
+          <select id="dash-class-filter" class="min-h-[44px] sm:min-h-[40px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-base sm:text-sm rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-sky-400"><option value="all">🏫 ทุกชั้นเรียน</option></select>
+          <select id="dash-status-filter" class="min-h-[44px] sm:min-h-[40px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-base sm:text-sm rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-sky-400">
             <option value="all">🚦 ทุกสถานะ</option>
             <option value="scanned">✅ สแกนแล้วทั้งหมด</option>
             <option value="pending">❌ ยังไม่สแกน</option>
@@ -526,7 +554,7 @@
             <option value="normal">💚 ปกติ</option>
             <option value="late">🧡 มาสาย</option>
           </select>
-          <select id="dash-sort-filter" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-sky-400">
+          <select id="dash-sort-filter" class="min-h-[44px] sm:min-h-[40px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-base sm:text-sm rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-sky-400">
             <option value="default">↕️ เรียงยังไม่สแกนก่อน</option>
             <option value="name">ก-ฮ ชื่อนักเรียน</option>
             <option value="id"># รหัสนักเรียน</option>
@@ -564,60 +592,14 @@
         </div>
       </main>
 
-      <!-- ================= VIEW 3: QR CODE STICKERS ================= -->
-      <main id="view-qrcode" class="app-view hidden flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-5">
-        <section id="qr-controls-panel" class="no-print bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-pink-500 p-5 space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 class="text-base font-bold text-slate-900 dark:text-white">ตั้งค่าและเลือกรายชื่อสำหรับพิมพ์สติกเกอร์ A4</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">QR Code ระดับความทนทานสูง (Error Correction Level H) ติดหมวกแล้วสแกนติดง่าย</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <span id="qr-selected-badge" class="px-3 py-1.5 rounded-full bg-pink-100 text-pink-700 dark:bg-pink-900/40 dark:text-pink-300 text-xs font-heading font-bold">เลือกแล้ว 0 คน</span>
-              <button onclick="printStickers()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-600 to-rose-500 hover:from-pink-700 hover:to-rose-600 text-white text-xs sm:text-sm font-semibold shadow-md transition">🖨️ พิมพ์สติกเกอร์ A4</button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <input type="text" id="qr-search" placeholder="🔍 ค้นหารหัส หรือชื่อ..." class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3.5 py-2.5 outline-none focus:ring-2 focus:ring-pink-400">
-            <select id="qr-class-filter" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-pink-400"><option value="all">🏫 ทุกชั้นเรียน</option></select>
-            <select id="qr-size-select" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-pink-400">
-              <option value="small">📐 ขนาดเล็ก (4 คอลัมน์ / หน้า A4)</option>
-              <option value="medium" selected>📐 ขนาดกลาง (3 คอลัมน์ / แนะนำ)</option>
-              <option value="large">📐 ขนาดใหญ่ (2 คอลัมน์ / ชัดเจนพิเศษ)</option>
-            </select>
-            <div class="flex gap-2">
-              <button onclick="qrSelectAllFiltered(true)" class="flex-1 py-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-xs font-semibold hover:bg-emerald-200 transition">✅ เลือกทั้งหมด</button>
-              <button onclick="qrSelectAllFiltered(false)" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold hover:bg-slate-200 transition">ล้างที่เลือก</button>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-4 text-xs text-slate-600 dark:text-slate-300">
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="qr-opt-school" checked class="accent-pink-600"> แสดงชื่อโรงเรียน</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="qr-opt-helmet" checked class="accent-pink-600"> แสดงไอคอนหมวก 🪖</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" id="qr-opt-code" checked class="accent-pink-600"> แสดงรหัสใต้ QR</label>
-          </div>
-
-          <div class="border border-slate-200 dark:border-slate-700 rounded-xl p-3 bg-slate-50/70 dark:bg-slate-800/40 max-h-52 overflow-y-auto">
-            <div id="qr-loading" class="text-center py-6 text-xs text-slate-400">กำลังโหลดรายชื่อนักเรียน...</div>
-            <div id="qr-picker-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2"></div>
-          </div>
-        </section>
-
-        <section id="print-wrapper" class="bg-white rounded-2xl shadow-md p-5 sm:p-6 mx-auto max-w-[210mm]">
-          <div id="qr-preview-empty" class="py-16 text-center text-slate-400 text-sm">📋 กรุณาเลือกรายชื่อนักเรียนอย่างน้อย 1 คน เพื่อสร้างตัวอย่างสติกเกอร์ QR Code</div>
-          <div id="sticker-grid" class="grid gap-3"></div>
-        </section>
-      </main>
-
-      <!-- ================= VIEW 4: ADMIN PANEL ================= -->
-      <main id="view-admin" class="app-view hidden flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6">
+      <!-- ================= VIEW 3: ADMIN PANEL (Includes QR Code Generator after PIN Login) ================= -->
+      <main id="view-admin" class="app-view hidden flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 lg:p-8 pb-24 sm:pb-6">
         <!-- PIN Gate -->
         <div id="pin-gate" class="max-w-sm mx-auto mt-10 bg-white dark:bg-slate-900 rounded-2xl shadow-lg border-t-4 border-amber-500 p-6 text-center space-y-4">
           <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center text-3xl">🔐</div>
           <div>
             <h2 class="text-lg font-bold">ยืนยันตัวตนผู้ดูแลระบบ</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">กรอกรหัส PIN ผู้ดูแลระบบเพื่อจัดการรายชื่อนักเรียนและตั้งค่า</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">กรอกรหัส PIN เพื่อจัดการรายชื่อนักเรียน พิมพ์สติกเกอร์ QR และตั้งค่าระบบ</p>
           </div>
           <input type="password" id="pin-input" placeholder="••••" maxlength="16"
                  class="w-full text-center tracking-[0.4em] text-xl font-heading font-bold py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none focus:ring-2 focus:ring-amber-400">
@@ -627,7 +609,7 @@
 
         <!-- Admin Workspace -->
         <div id="admin-panel" class="hidden space-y-5">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div id="admin-overview-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-lg">
               <div class="absolute right-3 bottom-1 text-5xl opacity-20">👨‍🎓</div>
               <p class="text-xs text-blue-100 font-heading">รายชื่อนักเรียน (Students)</p>
@@ -645,26 +627,73 @@
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 p-2 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-800">
-            <div class="flex flex-wrap gap-1.5">
-              <button onclick="switchAdminTab('students')" id="tab-btn-students" class="tab-btn px-4 py-2 rounded-xl text-xs font-heading font-semibold transition">👨‍🎓 จัดการนักเรียน</button>
-              <button onclick="switchAdminTab('settings')" id="tab-btn-settings" class="tab-btn px-4 py-2 rounded-xl text-xs font-heading font-semibold transition">⚙️ ตั้งค่าระบบ & Telegram</button>
-              <button onclick="switchAdminTab('summary')" id="tab-btn-summary" class="tab-btn px-4 py-2 rounded-xl text-xs font-heading font-semibold transition">📅 ประวัติ DailySummary</button>
-              <button onclick="switchAdminTab('maintenance')" id="tab-btn-maintenance" class="tab-btn px-4 py-2 rounded-xl text-xs font-heading font-semibold transition">🧹 ดูแลข้อมูล</button>
+          <div id="admin-tabs-bar" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 p-2 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-800">
+            <div class="contents sm:flex sm:flex-wrap gap-1.5">
+              <button onclick="switchAdminTab('students')" id="tab-btn-students" class="tab-btn min-h-[42px] sm:min-h-[38px] px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold transition">👨‍🎓 จัดการนักเรียน</button>
+              <button onclick="switchAdminTab('qrcode')" id="tab-btn-qrcode" class="tab-btn min-h-[42px] sm:min-h-[38px] px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold transition">🖨️ พิมพ์สติกเกอร์ QR</button>
+              <button onclick="switchAdminTab('settings')" id="tab-btn-settings" class="tab-btn min-h-[42px] sm:min-h-[38px] px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold transition">⚙️ ตั้งค่า & Telegram</button>
+              <button onclick="switchAdminTab('summary')" id="tab-btn-summary" class="tab-btn min-h-[42px] sm:min-h-[38px] px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold transition">📅 DailySummary</button>
+              <button onclick="switchAdminTab('maintenance')" id="tab-btn-maintenance" class="tab-btn min-h-[42px] sm:min-h-[38px] px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold transition">🧹 ดูแลข้อมูล</button>
             </div>
-            <button onclick="logoutAdmin()" class="px-3 py-2 rounded-xl text-xs font-heading font-semibold bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-300 hover:bg-rose-100 transition">🚪 ออกจากระบบ</button>
+            <button onclick="logoutAdmin()" class="col-span-2 sm:col-span-1 min-h-[42px] sm:min-h-[38px] px-3 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-300 hover:bg-rose-100 transition">🚪 ออกจากระบบ</button>
           </div>
+
+          <!-- Admin Tab 2 (QR Code Stickers - protected behind Admin login) -->
+          <section id="tab-qrcode" class="tab-pane hidden space-y-4 sm:space-y-5">
+            <div id="qr-controls-panel" class="no-print bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-pink-500 p-4 sm:p-5 space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">ตั้งค่าและเลือกรายชื่อสำหรับพิมพ์สติกเกอร์ A4</h2>
+                  <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">การ์ดมินิมอลเส้นประสีเขียวอ่อน ตัว QR คมชัดขนาดใหญ่ (Error Correction Level M) สแกนไวขึ้น</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span id="qr-selected-badge" class="px-3 py-2 rounded-full bg-pink-100 text-pink-700 dark:bg-pink-900/40 dark:text-pink-300 text-xs sm:text-sm font-heading font-bold whitespace-nowrap">เลือกแล้ว 0 คน</span>
+                  <button onclick="printStickers()" class="min-h-[46px] sm:min-h-[42px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-600 to-rose-500 hover:from-pink-700 hover:to-rose-600 text-white text-sm font-semibold shadow-md transition whitespace-nowrap">🖨️ พิมพ์ A4</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                <input type="text" id="qr-search" placeholder="🔍 ค้นหารหัส หรือชื่อ..." class="min-h-[44px] sm:min-h-[40px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-base sm:text-sm rounded-xl px-3.5 py-2 outline-none focus:ring-2 focus:ring-pink-400">
+                <select id="qr-class-filter" class="min-h-[44px] sm:min-h-[40px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-base sm:text-sm rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-pink-400"><option value="all">🏫 ทุกชั้นเรียน</option></select>
+                <select id="qr-size-select" class="min-h-[44px] sm:min-h-[40px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-base sm:text-sm rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-pink-400">
+                  <option value="small" selected>📐 มาตรฐาน 4 คอลัมน์ / หน้า A4 (แบบตัวอย่าง)</option>
+                  <option value="medium">📐 ขนาดกลาง 3 คอลัมน์ / หน้า A4</option>
+                  <option value="large">📐 ขนาดใหญ่ 2 คอลัมน์ / หน้า A4</option>
+                </select>
+                <div class="flex gap-2">
+                  <button onclick="qrSelectAllFiltered(true)" class="flex-1 min-h-[44px] sm:min-h-[40px] py-2 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm font-semibold hover:bg-emerald-200 transition">✅ เลือกทั้งหมด</button>
+                  <button onclick="qrSelectAllFiltered(false)" class="flex-1 min-h-[44px] sm:min-h-[40px] py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs sm:text-sm font-semibold hover:bg-slate-200 transition">ล้างที่เลือก</button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+                <label class="flex items-center gap-2 cursor-pointer min-h-[32px]"><input type="checkbox" id="qr-opt-school" class="w-4 h-4 accent-pink-600"> แสดงชื่อโรงเรียนด้านบน</label>
+                <label class="flex items-center gap-2 cursor-pointer min-h-[32px]"><input type="checkbox" id="qr-opt-helmet" class="w-4 h-4 accent-pink-600"> แสดงไอคอนหมวก 🪖</label>
+                <label class="flex items-center gap-2 cursor-pointer min-h-[32px]"><input type="checkbox" id="qr-opt-code" checked class="w-4 h-4 accent-pink-600"> แสดงรหัสใต้ QR</label>
+              </div>
+
+              <div class="border border-slate-200 dark:border-slate-700 rounded-xl p-3 bg-slate-50/70 dark:bg-slate-800/40 max-h-56 overflow-y-auto">
+                <div id="qr-loading" class="text-center py-6 text-xs sm:text-sm text-slate-400">โหลดรายชื่ออัตโนมัติหลังเข้าสู่ระบบ</div>
+                <div id="qr-picker-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2"></div>
+              </div>
+            </div>
+
+            <div id="print-wrapper" class="bg-[#f9faf5] rounded-2xl shadow-sm border border-[#e6ebdc] p-3 sm:p-5 lg:p-6 mx-auto w-full">
+              <div id="qr-preview-empty" class="py-16 text-center text-slate-400 text-sm">📋 กรุณาเลือกรายชื่อนักเรียนอย่างน้อย 1 คน เพื่อสร้างตัวอย่างสติกเกอร์ QR Code</div>
+              <div id="sticker-grid" class="grid gap-2.5 sm:gap-3.5 lg:gap-4"></div>
+            </div>
+          </section>
 
           <!-- Admin Tab 1: Students -->
           <section id="tab-students" class="tab-pane space-y-4">
             <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border-t-4 border-blue-500 p-4 flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center">
               <div class="flex flex-1 gap-2">
-                <input type="text" id="stu-search" placeholder="🔍 ค้นหารหัส ชื่อ หรือชั้นเรียน..." class="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3.5 py-2.5 outline-none focus:ring-2 focus:ring-blue-400">
-                <select id="stu-class-filter" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-400"><option value="all">ทุกชั้น</option></select>
+                <input type="text" id="stu-search" placeholder="🔍 ค้นหารหัส ชื่อ หรือชั้นเรียน..." class="flex-1 min-h-[44px] sm:min-h-[40px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-base sm:text-sm rounded-xl px-3.5 py-2 outline-none focus:ring-2 focus:ring-blue-400">
+                <select id="stu-class-filter" class="min-h-[44px] sm:min-h-[40px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-base sm:text-sm rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-400"><option value="all">ทุกชั้น</option></select>
               </div>
-              <div class="flex gap-2">
-                <button onclick="openBulkModal()" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition whitespace-nowrap">📥 นำเข้าจำนวนมาก</button>
-                <button onclick="openStudentModal(null)" class="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition whitespace-nowrap">➕ เพิ่มนักเรียน</button>
+              <div class="grid grid-cols-2 sm:flex gap-2">
+                <button onclick="openBulkModal()" class="min-h-[46px] sm:min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition whitespace-nowrap">📥 นำเข้าจำนวนมาก</button>
+                <button onclick="openStudentModal(null)" class="min-h-[46px] sm:min-h-[40px] px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold transition whitespace-nowrap">➕ เพิ่มนักเรียน</button>
               </div>
             </div>
             <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm overflow-hidden border border-slate-200/70 dark:border-slate-800">
@@ -793,11 +822,29 @@
         </div>
       </main>
 
-      <footer class="no-print text-center py-4 text-xs text-slate-400 dark:text-slate-500">
+      <footer class="no-print text-center py-4 pb-24 sm:pb-5 text-xs text-slate-400 dark:text-slate-500">
         ระบบสแกนหมวกนิรภัยนักเรียน 2026 v3.0 • รองรับ GitHub Pages & Google Apps Script
       </footer>
     </div>
   </div>
+
+  <!-- Mobile Bottom Navigation Bar (one-handed access at school gate) -->
+  <nav class="mobile-bottom-nav no-print sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 shadow-[0_-4px_20px_rgba(15,23,42,0.08)]">
+    <div class="grid grid-cols-3 px-2 pt-1.5">
+      <button onclick="navigateView('scanner')" data-mob-nav="scanner" class="mbn-btn active flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl font-heading transition">
+        <span class="mbn-icon-wrap w-11 h-7 rounded-full flex items-center justify-center text-lg transition">📷</span>
+        <span class="text-[11px] font-semibold">สแกน</span>
+      </button>
+      <button onclick="navigateView('dashboard')" data-mob-nav="dashboard" class="mbn-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl font-heading transition">
+        <span class="mbn-icon-wrap w-11 h-7 rounded-full flex items-center justify-center text-lg transition">📊</span>
+        <span class="text-[11px] font-semibold">สถิติ</span>
+      </button>
+      <button onclick="navigateView('admin')" data-mob-nav="admin" class="mbn-btn flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl font-heading transition">
+        <span class="mbn-icon-wrap w-11 h-7 rounded-full flex items-center justify-center text-lg transition">⚙️</span>
+        <span class="text-[11px] font-semibold">จัดการ</span>
+      </button>
+    </div>
+  </nav>
 
   <!-- Official A4 Printable Report View (Dashboard) -->
   <div id="printable-report" class="p-6 text-black">
@@ -991,7 +1038,6 @@
             case 'getMiniStats': runner.getMiniStats(); break;
             case 'getPublicConfig': runner.getPublicConfig(); break;
             case 'getDashboardData': runner.getDashboardData(payload.date || ''); break;
-            case 'getStudentsForQR': runner.getStudentsForQR(); break;
             case 'processScan': runner.processScan(payload.qrData, payload.scannerName); break;
             case 'sendTelegramSummary': runner.sendTelegramSummary(payload.date || ''); break;
             case 'verifyAdminPin': runner.verifyAdminPin(payload.pin); break;
@@ -1069,7 +1115,7 @@
             showToast('เชื่อมต่อ Google Sheets API สำเร็จ!', true);
             loadMiniStats();
             if (currentView === 'dashboard') fetchDashboard(false);
-            if (currentView === 'qrcode') loadQRStudents();
+            if (currentView === 'admin' && currentPin) loadAdminOverview();
           } else {
             showToast('เชื่อมต่อไม่ได้: ' + ((res && res.error) || 'รูปแบบตอบกลับไม่ถูกต้อง'), false);
           }
@@ -1154,11 +1200,16 @@
     const VIEW_TITLES = {
       scanner: '📷 สแกน QR Code หมวกนิรภัย',
       dashboard: '📊 Dashboard สถิติการสวมหมวกนิรภัย',
-      qrcode: '🖨️ พิมพ์สติกเกอร์ QR Code หมวกนิรภัย',
-      admin: '⚙️ จัดการระบบและตั้งค่า (Admin)'
+      admin: '⚙️ จัดการระบบ พิมพ์ QR & ตั้งค่า'
     };
 
+    let pendingAdminTab = 'students';
+
     function navigateView(view) {
+      if (view === 'qrcode') {
+        pendingAdminTab = 'qrcode';
+        view = 'admin';
+      }
       if (!VIEW_TITLES[view]) view = 'scanner';
       if (currentView === 'scanner' && view !== 'scanner') stopInlineCamera();
       currentView = view;
@@ -1174,17 +1225,20 @@
       document.querySelectorAll('[data-portal-nav]').forEach(btn => {
         btn.classList.toggle('active-portal', btn.getAttribute('data-portal-nav') === view);
       });
+      document.querySelectorAll('[data-mob-nav]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-mob-nav') === view);
+      });
 
       if (view === 'scanner') {
         loadMiniStats();
         setTimeout(() => document.getElementById('manual-id').focus(), 100);
       } else if (view === 'dashboard') {
         fetchDashboard(false);
-      } else if (view === 'qrcode') {
-        loadQRStudents();
       } else if (view === 'admin') {
         const savedPin = sessionStorage.getItem('helmet_admin_pin');
-        if (savedPin && !currentPin) {
+        if (currentPin) {
+          switchAdminTab(pendingAdminTab);
+        } else if (savedPin) {
           document.getElementById('pin-input').value = savedPin;
           loginAdmin();
         }
@@ -1789,23 +1843,40 @@
     document.getElementById('qr-opt-helmet').addEventListener('change', renderQRStickers);
     document.getElementById('qr-opt-code').addEventListener('change', renderQRStickers);
 
-    function loadQRStudents() {
-      document.getElementById('qr-loading').classList.remove('hidden');
-      callApi('getStudentsForQR', {}, 'GET')
-        .then(res => {
-          document.getElementById('qr-loading').classList.add('hidden');
-          if (res && res.schoolName) setSchoolNameUI(res.schoolName);
-          qrStudents = (res && res.students) || [];
-          const classes = (res && res.classes) || [];
-          document.getElementById('qr-class-filter').innerHTML = '<option value="all">🏫 ทุกชั้นเรียน</option>' +
-            classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-          if (qrSelectedIds.size === 0) qrStudents.forEach(s => qrSelectedIds.add(s.id));
-          renderQRPicker();
-          renderQRStickers();
-        })
-        .catch(err => {
-          document.getElementById('qr-loading').innerText = 'โหลดรายชื่อไม่สำเร็จ: ' + err.message;
-        });
+    function syncQRFromAdmin(res) {
+      document.getElementById('qr-loading').classList.add('hidden');
+      const rawStudents = (res && res.students) || [];
+      qrStudents = rawStudents.map(s => ({
+        id: s.id,
+        firstName: s.firstName || '',
+        lastName: s.lastName || '',
+        name: ((s.firstName || '') + ' ' + (s.lastName || '')).trim(),
+        class: s.class || 'ไม่ระบุชั้น',
+        qrData: s.qrData || s.id
+      }));
+      const classes = (res && res.classes) || [];
+      const clsSel = document.getElementById('qr-class-filter');
+      const prev = clsSel.value;
+      clsSel.innerHTML = '<option value="all">🏫 ทุกชั้นเรียน</option>' +
+        classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      if (classes.includes(prev)) clsSel.value = prev;
+
+      // Remove deleted IDs; if nothing selected yet, select all by default
+      const validIds = new Set(qrStudents.map(s => s.id));
+      qrSelectedIds.forEach(id => { if (!validIds.has(id)) qrSelectedIds.delete(id); });
+      if (qrSelectedIds.size === 0) qrStudents.forEach(s => qrSelectedIds.add(s.id));
+
+      renderQRPicker();
+      renderQRStickers();
+    }
+
+    function openSingleStudentQR(studentId) {
+      qrSelectedIds = new Set([studentId]);
+      pendingAdminTab = 'qrcode';
+      switchAdminTab('qrcode');
+      renderQRPicker();
+      renderQRStickers();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function getQRFiltered() {
@@ -1855,27 +1926,36 @@
       const showHelmet = document.getElementById('qr-opt-helmet').checked;
       const showCode = document.getElementById('qr-opt-code').checked;
       const presets = {
-        small:  { cols: 'grid-cols-2 sm:grid-cols-4 print:grid-cols-4', qr: 90,  pad: 'p-2.5', nameCls: 'text-[11px]', metaCls: 'text-[9px]' },
-        medium: { cols: 'grid-cols-2 sm:grid-cols-3 print:grid-cols-3', qr: 120, pad: 'p-3.5', nameCls: 'text-xs',     metaCls: 'text-[10px]' },
-        large:  { cols: 'grid-cols-1 sm:grid-cols-2 print:grid-cols-2', qr: 165, pad: 'p-5',   nameCls: 'text-sm',     metaCls: 'text-xs' }
+        small:  { cols: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 print:grid-cols-4', qrBox: 'max-w-[200px]', pad: 'p-3 sm:p-4 lg:p-5 print:p-3', nameCls: 'text-xs sm:text-sm lg:text-[15px] print:text-[12px]', metaCls: 'text-[11px] sm:text-xs print:text-[10px]' },
+        medium: { cols: 'grid-cols-2 sm:grid-cols-3 print:grid-cols-3',                qrBox: 'max-w-[240px]', pad: 'p-3.5 sm:p-5 print:p-4',     nameCls: 'text-sm sm:text-base print:text-[13px]',               metaCls: 'text-xs print:text-[11px]' },
+        large:  { cols: 'grid-cols-1 sm:grid-cols-2 print:grid-cols-2',                qrBox: 'max-w-[300px]', pad: 'p-5 sm:p-6 print:p-5',       nameCls: 'text-base sm:text-lg print:text-[15px]',               metaCls: 'text-xs sm:text-sm print:text-[12px]' }
       };
-      const cfg = presets[size] || presets.medium;
-      grid.className = 'grid gap-3 ' + cfg.cols;
+      const cfg = presets[size] || presets.small;
+      grid.className = 'grid gap-2.5 sm:gap-3.5 lg:gap-4 ' + cfg.cols;
 
       grid.innerHTML = chosen.map((s, idx) => `
         <div class="sticker-card ${cfg.pad}">
-          ${showSchool ? `<div class="${cfg.metaCls} font-heading font-bold text-blue-700 truncate max-w-full mb-0.5">${showHelmet ? '🪖 ' : ''}${escapeHtml(schoolName)}</div>` : (showHelmet ? `<div class="text-sm mb-0.5">🪖</div>` : '')}
-          <div class="qr-mount my-1" id="qr-slot-${idx}"></div>
-          <div class="${cfg.nameCls} font-heading font-bold text-slate-900 leading-tight mt-1">${escapeHtml(s.name)}</div>
-          <div class="${cfg.metaCls} text-slate-600 font-semibold mt-0.5">${escapeHtml(s.class)}</div>
-          ${showCode ? `<div class="${cfg.metaCls} text-slate-500 font-mono mt-0.5">ID: ${escapeHtml(s.id)}</div>` : ''}
+          ${showSchool ? `<div class="${cfg.metaCls} font-heading font-semibold text-[#556340] truncate max-w-full mb-1.5">${showHelmet ? '🪖 ' : ''}${escapeHtml(schoolName)}</div>` : (showHelmet ? `<div class="text-base mb-1">🪖</div>` : '')}
+          <div class="qr-mount ${cfg.qrBox} px-1 sm:px-2" id="qr-slot-${idx}"></div>
+          <div class="qr-stu-name ${cfg.nameCls} font-heading font-bold mt-2.5 sm:mt-3 break-words w-full">${escapeHtml(s.name)}</div>
+          <div class="qr-stu-class ${cfg.metaCls} font-medium mt-0.5 break-words w-full">${escapeHtml(s.class)}</div>
+          ${showCode ? `<div class="qr-stu-id ${cfg.metaCls} mt-0.5 tabular-nums">${escapeHtml(s.id)}</div>` : ''}
         </div>
       `).join('');
 
       if (typeof QRCode === 'undefined') return showToast('โหลดไลบรารี QR Code ไม่สำเร็จ', false);
       chosen.forEach((s, idx) => {
         const el = document.getElementById('qr-slot-' + idx);
-        if (el) new QRCode(el, { text: String(s.qrData || s.id), width: cfg.qr, height: cfg.qr, colorDark: '#0f172a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
+        if (el) {
+          new QRCode(el, {
+            text: String(s.qrData || s.id),
+            width: 256,
+            height: 256,
+            colorDark: '#1e2618',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        }
       });
     }
 
@@ -1910,7 +1990,7 @@
             document.getElementById('pin-gate').classList.add('hidden');
             document.getElementById('admin-panel').classList.remove('hidden');
             document.getElementById('sb-logout-btn').classList.remove('hidden');
-            switchAdminTab('students');
+            switchAdminTab(pendingAdminTab || 'students');
             loadAdminOverview();
           } else {
             showToast((res && res.error) || 'รหัส PIN ไม่ถูกต้อง', false);
@@ -1921,20 +2001,32 @@
 
     function logoutAdmin() {
       currentPin = '';
+      adminData = null;
+      qrStudents = [];
+      qrSelectedIds.clear();
+      pendingAdminTab = 'students';
       sessionStorage.removeItem('helmet_admin_pin');
       document.getElementById('pin-input').value = '';
+      document.getElementById('sticker-grid').innerHTML = '';
+      document.getElementById('qr-picker-grid').innerHTML = '';
+      document.getElementById('qr-preview-empty').classList.remove('hidden');
       document.getElementById('admin-panel').classList.add('hidden');
       document.getElementById('sb-logout-btn').classList.add('hidden');
       document.getElementById('pin-gate').classList.remove('hidden');
     }
 
     function switchAdminTab(tab) {
+      pendingAdminTab = tab;
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
       document.getElementById('tab-' + tab).classList.remove('hidden');
       document.querySelectorAll('.tab-btn').forEach(b => {
-        b.className = 'tab-btn px-4 py-2 rounded-xl text-xs font-heading font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 transition';
+        b.className = 'tab-btn min-h-[42px] sm:min-h-[38px] px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 transition';
       });
-      document.getElementById('tab-btn-' + tab).className = 'tab-btn px-4 py-2 rounded-xl text-xs font-heading font-semibold bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm transition';
+      document.getElementById('tab-btn-' + tab).className = 'tab-btn min-h-[42px] sm:min-h-[38px] px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-heading font-semibold bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm transition';
+      if (tab === 'qrcode' && adminData) {
+        renderQRPicker();
+        renderQRStickers();
+      }
     }
 
     function loadAdminOverview() {
@@ -1962,6 +2054,7 @@
           document.getElementById('set-pin').value = res.settings.adminPin;
 
           renderAdminStudents();
+          syncQRFromAdmin(res);
           renderTriggers(res.triggers || []);
           renderSummaries(res.dailySummaries || []);
         })
@@ -1985,10 +2078,12 @@
           <td class="py-2.5 px-3 text-center bg-emerald-50/50 dark:bg-emerald-950/20">${escapeHtml(s.class)}</td>
           <td class="py-2.5 px-3 text-center font-mono text-xs bg-purple-50/50 dark:bg-purple-950/20">${escapeHtml(s.qrData)}</td>
           <td class="py-2.5 px-3 text-center bg-amber-50/50 dark:bg-amber-950/20 whitespace-nowrap">
+            <button class="btn-qr px-2.5 py-1 rounded-lg bg-pink-100 text-pink-700 hover:bg-pink-200 text-xs font-semibold mr-1" data-id="${escapeHtml(s.id)}">🖨️ QR</button>
             <button class="btn-edit px-2.5 py-1 rounded-lg bg-sky-100 text-sky-700 hover:bg-sky-200 text-xs font-semibold mr-1" data-id="${escapeHtml(s.id)}">แก้ไข</button>
             <button class="btn-del px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 text-xs font-semibold" data-id="${escapeHtml(s.id)}">ลบ</button>
           </td>
         </tr>`).join('');
+      tbody.querySelectorAll('.btn-qr').forEach(b => b.addEventListener('click', () => openSingleStudentQR(b.getAttribute('data-id'))));
       tbody.querySelectorAll('.btn-edit').forEach(b => b.addEventListener('click', () => {
         const stu = adminData.students.find(x => x.id === b.getAttribute('data-id'));
         if (stu) openStudentModal(stu);
@@ -2122,7 +2217,7 @@
       updateApiStatusBadge();
 
       const pageParam = (params.get('page') || window.location.hash.replace('#', '') || 'scanner').toLowerCase();
-      navigateView(VIEW_TITLES[pageParam] ? pageParam : 'scanner');
+      navigateView((VIEW_TITLES[pageParam] || pageParam === 'qrcode') ? pageParam : 'scanner');
 
       setInterval(() => {
         if (currentView === 'dashboard' && currentDashData && selectedDateIso === currentDashData.todayIso) {
